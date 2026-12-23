@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><script src=meta.js></script>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#8d9092;padding:36px;display:flex;gap:36px;width:1314px;font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif;letter-spacing:-.02em;-webkit-font-smoothing:antialiased}
+.p{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;color:var(--ink);background:var(--bg)}
+.st{display:flex;justify-content:space-between;padding:15px 28px 0;font-size:14px;font-weight:600}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 0;position:relative;z-index:50}
+.top b{font-size:17px;font-weight:600}.top span{font-size:15px}
+.b{position:absolute;aspect-ratio:895/1120}.b>img{position:absolute;inset:0;width:100%;height:100%}
+.b .s{position:absolute;inset:auto;transform-origin:var(--x) 100%}
+.tray{position:absolute;left:0;right:0;bottom:0;background:var(--tray);padding:16px 0 26px;z-index:60}
+.tabs{display:flex;gap:22px;padding:0 22px;font-size:16px;font-weight:600}.tabs i{font-style:normal;opacity:.42}
+.row{display:flex;gap:8px;padding:14px 22px 0;overflow:hidden}
+.c{flex:none;width:84px}.c div{height:112px;border-radius:14px;background:var(--cell);position:relative;overflow:hidden}
+.c div img{position:absolute;left:50%;top:10px;height:176px;transform:translateX(-50%)}
+.c p{font-size:13px;font-weight:600;margin-top:8px}.c small{font-size:12px;opacity:.6}
+.c em{position:absolute;right:7px;top:7px;min-width:22px;height:22px;border-radius:11px;background:var(--ink);color:var(--tray);font:600 12px/22px sans-serif;text-align:center}
+.foot{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 0}.foot strong{font-size:22px;font-weight:700}.foot small{display:block;font-size:12px;opacity:.6;margin-bottom:2px}
+.btn{background:var(--ink);color:var(--tray);border-radius:26px;padding:15px 26px;font-size:15px;font-weight:600}
+.w{flex:none;width:112px}.w div{height:140px;border-radius:14px;background:var(--cell);position:relative;overflow:hidden}.w div img{position:absolute;width:128%;left:-14%;top:9px}.w.on div{outline:2px solid var(--ink);outline-offset:-2px}
+.w p{font-size:13px;font-weight:600;margin-top:8px}.w small{font-size:12px;opacity:.6}
+.dots{display:flex;gap:10px;padding:16px 22px 0;align-items:center;font-size:13px}.dots u{width:28px;height:28px;border-radius:50%;display:block}
+.card{position:absolute;overflow:hidden;border-radius:18px;background:var(--cb);color:var(--ci)}.card .t{position:absolute;left:16px;bottom:14px;z-index:60;font-size:15px;font-weight:600}.card .t small{display:block;font-weight:400;font-size:12px;opacity:.75;margin-top:2px}
+</style>
+<div class=p style="--bg:#c6c8c7;--ink:#191517;--tray:#f3f3f1;--cell:#dcdedc"><div class=st><span>9:41</span><span>100%</span></div>
+<div class=top><span>닫기</span><b>한낮의 줄무늬</b><span>저장</span></div>
+<div class=b id=b1 style="width:330px;left:30px;top:136px"></div>
+<div class=tray><div class=tabs>꽃 <i>소재</i><i>포장지</i><i>리본</i></div><div class=row id=r1></div>
+<div class=foot><div><small>9송이, 예상 가격</small><strong>68,000원</strong></div><div class=btn>주문서 만들기</div></div></div></div>
+<div class=p style="--bg:#2b2829;--ink:#f4eeec;--tray:#1a1819;--cell:#3a3637"><div class=st><span>9:41</span><span>100%</span></div>
+<div class=top><span>닫기</span><b>밤의 정원</b><span>저장</span></div>
+<div class=b id=b2 style="width:318px;left:36px;top:116px"></div>
+<div class=tray><div class=tabs><i>꽃</i><i>소재</i>포장지 <i>리본</i></div><div class=row id=r2></div>
+<div class=foot><div><small>11송이, 예상 가격</small><strong>82,000원</strong></div><div class=btn>주문서 만들기</div></div></div></div>
+<div class=p style="--bg:#efefed;--ink:#191517;--tray:#fff"><div class=st><span>9:41</span><span>100%</span></div>
+<div class=top style="padding-top:22px"><b style="font-size:28px;font-weight:700">작업대</b><div class=btn style="padding:11px 18px;font-size:14px">새 꽃다발</div></div>
+<div class=card style="--cb:#6b6f71;--ci:#fff;left:16px;right:16px;top:118px;height:412px"><div class=b id=b3 style="width:312px;left:23px;top:22px"></div><div class=t>바람결<small>8송이, 54,000원</small></div></div>
+<div class=card style="--cb:#c6c8c7;--ci:#191517;left:16px;width:173px;top:542px;height:252px"><div class=b id=b4 style="width:150px;left:12px;top:26px"></div><div class=t>한낮의 줄무늬<small>9송이, 68,000원</small></div></div>
+<div class=card style="--cb:#2b2829;--ci:#f4eeec;right:16px;width:173px;top:542px;height:252px"><div class=b id=b5 style="width:150px;left:12px;top:26px"></div><div class=t>밤의 정원<small>11송이, 82,000원</small></div></div></div>
+<script>
+// [꽃, 각도, 길이(그림 높이 대비), 뒤집기]
+const A={stripe:[['foxtail',14,.78],['cordyline',26,.66],['allium',-3,.74],['sanguisorba',-24,.68],['lily',15,.68],['curcuma',-33,.60],['marigold',-13,.61],['gerbera',3,.50],['calla',-26,.53,1]],
+noir:[['cordyline',-40,.70],['cordyline',36,.72],['foxtail',-9,.80],['calla',17,.78],['sanguisorba',31,.70],['curcuma',4,.70],['calla',-31,.66,1],['allium',-17,.62],['calla',38,.60],['sunflower_noir',9,.52],['sunflower_noir',-17,.46]],
+organza:[['foxtail',-22,.72,1],['sanguisorba',22,.74],['sanguisorba',-14,.66],['gerbera',8,.72],['allium',-6,.60],['gerbera',-20,.56],['gerbera',21,.53],['curcuma',2,.50]]};
+function B(id,w){const e=document.getElementById(id),W=e.clientWidth,H=W*1120/895;let h=`<img src=a/wrap_${w}.webp>`;
+for(const [n,a,l,f] of A[w]){const m=M[n],ih=l*H,iw=ih*m.r,x=m.x;h+=`<img class=s src=a/${n}.webp style="width:${iw}px;height:${ih}px;left:${W*.485-iw*x}px;top:${H*.71-ih}px;--x:${x*100}%;transform:rotate(${a}deg)${f?' scaleX(-1)':''}">`}
+e.innerHTML=h+`<img src=a/wrap_${w}_front.webp>`}
+B('b1','stripe');B('b2','noir');B('b3','organza');B('b4','stripe');B('b5','noir');
+r1.innerHTML=[['calla','칼라','6,000원',1],['gerbera','거베라','3,500원',1],['lily','백합','7,000원',1],['curcuma','쿠르쿠마','5,500원',1],['sunflower_noir','흑해바라기','6,500원']].map(([n,k,p,c])=>`<div class=c><div><img src=a/${n}.webp>${c?`<em>${c}</em>`:''}</div><p>${k}</p><small>${p}</small></div>`).join('');
+r2.innerHTML=[['noir','무광 블랙','5,000원'],['stripe','캔디 스트라이프','5,500원'],['organza','주름 오간자','8,000원']].map(([n,k,p],i)=>`<div class="w${i?'':' on'}"><div><img src=a/wrap_${n}.webp></div><p>${k}</p><small>${p}</small></div>`).join('');
+</script>

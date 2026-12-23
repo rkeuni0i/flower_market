@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 안드로이드 12부터는 시스템이 시작 화면을 그리고, 그림은 가운데 원 안만 보인다. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_bouquet</item>
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_background">#4A1526</color>
+    <!-- 앱 첫 화면의 배경색과 같아야 시작할 때 깜빡이지 않는다. -->
+    <color name="launch_background">#EFEFED</color>
+</resources>

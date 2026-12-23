@@ -1,0 +1,201 @@
+// tool/build_assets.py가 만든 파일. 직접 고치지 않는다.
+
+/// 꽃 사진 안에서 꽃송이와 줄기 끝의 위치. 모두 사진 크기에 대한 비율이다.
+typedef FlowerArt = ({
+  double aspect,
+  double headX,
+  double headY,
+  double headWidth,
+  double headHeight,
+  double baseX,
+});
+
+/// 포장지 사진에서 묶는 허리의 위치와 너비.
+typedef WrapArt = ({double waistX, double waistY, double waistWidth});
+typedef RibbonArt = ({
+  double aspect,
+  double knotX,
+  double knotY,
+  double waistScale,
+});
+
+const flowerArt = <String, FlowerArt>{
+  'allium': (
+    aspect: 0.2840,
+    headX: 0.498,
+    headY: 0.136,
+    headWidth: 1.000,
+    headHeight: 0.273,
+    baseX: 0.474,
+  ),
+  'anemone': (
+    aspect: 0.5137,
+    headX: 0.499,
+    headY: 0.269,
+    headWidth: 1.000,
+    headHeight: 0.540,
+    baseX: 0.490,
+  ),
+  'anthurium': (
+    aspect: 0.4501,
+    headX: 0.499,
+    headY: 0.203,
+    headWidth: 1.000,
+    headHeight: 0.406,
+    baseX: 0.486,
+  ),
+  'calla': (
+    aspect: 0.3362,
+    headX: 0.499,
+    headY: 0.124,
+    headWidth: 1.000,
+    headHeight: 0.249,
+    baseX: 0.376,
+  ),
+  'cordyline': (
+    aspect: 0.6863,
+    headX: 0.499,
+    headY: 0.221,
+    headWidth: 1.000,
+    headHeight: 0.443,
+    baseX: 0.501,
+  ),
+  'curcuma': (
+    aspect: 0.2541,
+    headX: 0.498,
+    headY: 0.215,
+    headWidth: 1.000,
+    headHeight: 0.430,
+    baseX: 0.462,
+  ),
+  'dahlia': (
+    aspect: 0.5838,
+    headX: 0.499,
+    headY: 0.269,
+    headWidth: 1.000,
+    headHeight: 0.538,
+    baseX: 0.503,
+  ),
+  'delphinium': (
+    aspect: 0.2307,
+    headX: 0.498,
+    headY: 0.306,
+    headWidth: 1.000,
+    headHeight: 0.613,
+    baseX: 0.504,
+  ),
+  'eucalyptus': (
+    aspect: 0.5531,
+    headX: 0.499,
+    headY: 0.194,
+    headWidth: 1.000,
+    headHeight: 0.390,
+    baseX: 0.498,
+  ),
+  'fern': (
+    aspect: 0.5957,
+    headX: 0.499,
+    headY: 0.247,
+    headWidth: 1.000,
+    headHeight: 0.494,
+    baseX: 0.548,
+  ),
+  'foxtail': (
+    aspect: 0.4272,
+    headX: 0.478,
+    headY: 0.077,
+    headWidth: 0.847,
+    headHeight: 0.154,
+    baseX: 0.798,
+  ),
+  'gerbera': (
+    aspect: 0.4692,
+    headX: 0.499,
+    headY: 0.209,
+    headWidth: 1.000,
+    headHeight: 0.420,
+    baseX: 0.453,
+  ),
+  'lily': (
+    aspect: 0.5560,
+    headX: 0.499,
+    headY: 0.178,
+    headWidth: 1.000,
+    headHeight: 0.356,
+    baseX: 0.492,
+  ),
+  'marigold': (
+    aspect: 0.4224,
+    headX: 0.499,
+    headY: 0.211,
+    headWidth: 1.000,
+    headHeight: 0.422,
+    baseX: 0.465,
+  ),
+  'ranunculus': (
+    aspect: 0.4645,
+    headX: 0.499,
+    headY: 0.199,
+    headWidth: 1.000,
+    headHeight: 0.399,
+    baseX: 0.507,
+  ),
+  'rose': (
+    aspect: 0.4837,
+    headX: 0.435,
+    headY: 0.160,
+    headWidth: 0.872,
+    headHeight: 0.320,
+    baseX: 0.448,
+  ),
+  'sanguisorba': (
+    aspect: 0.4185,
+    headX: 0.499,
+    headY: 0.165,
+    headWidth: 1.000,
+    headHeight: 0.332,
+    baseX: 0.585,
+  ),
+  'scabiosa': (
+    aspect: 0.3611,
+    headX: 0.499,
+    headY: 0.139,
+    headWidth: 1.000,
+    headHeight: 0.279,
+    baseX: 0.487,
+  ),
+  'sunflower_noir': (
+    aspect: 0.3939,
+    headX: 0.499,
+    headY: 0.188,
+    headWidth: 1.000,
+    headHeight: 0.377,
+    baseX: 0.506,
+  ),
+  'tulip': (
+    aspect: 0.4373,
+    headX: 0.499,
+    headY: 0.202,
+    headWidth: 1.000,
+    headHeight: 0.405,
+    baseX: 0.499,
+  ),
+};
+
+const wrapArt = <String, WrapArt>{
+  'butter': (waistX: 0.500, waistY: 0.676, waistWidth: 0.159),
+  'frost': (waistX: 0.499, waistY: 0.656, waistWidth: 0.122),
+  'noir': (waistX: 0.500, waistY: 0.671, waistWidth: 0.141),
+  'organza': (waistX: 0.499, waistY: 0.667, waistWidth: 0.156),
+  'plum': (waistX: 0.501, waistY: 0.671, waistWidth: 0.147),
+  'stripe': (waistX: 0.499, waistY: 0.670, waistWidth: 0.135),
+};
+
+const ribbonArt = <String, RibbonArt>{
+  'burgundy': (aspect: 0.5788, knotX: 0.500, knotY: 0.122, waistScale: 1.75),
+  'chiffon': (aspect: 0.5698, knotX: 0.500, knotY: 0.199, waistScale: 1.9),
+  'cobalt': (aspect: 0.5444, knotX: 0.500, knotY: 0.142, waistScale: 1.9),
+  'gingham': (aspect: 0.6029, knotX: 0.500, knotY: 0.151, waistScale: 1.65),
+  'ivory': (aspect: 0.5474, knotX: 0.500, knotY: 0.129, waistScale: 1.9),
+  'silver': (aspect: 0.5614, knotX: 0.500, knotY: 0.098, waistScale: 1.6),
+};
