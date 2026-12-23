@@ -12,10 +12,7 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    for (final (name, file) in [
-      ('Pretendard', 'OFL'),
-      ('WindSong', 'WindSong-OFL'),
-    ]) {
+    for (final (name, file) in [('Pretendard', 'OFL'), ('Syne', 'Syne-OFL')]) {
       final text = await rootBundle.loadString('assets/fonts/$file.txt');
       yield LicenseEntryWithLineBreaks([name], text);
     }
@@ -49,7 +46,7 @@ class FlowerMarketApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '꽃다발 만들기',
+      title: 'oddbud',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       onGenerateInitialRoutes: (name) {

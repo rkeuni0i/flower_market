@@ -1,4 +1,4 @@
-# 꽃다발 만들기
+# oddbud
 
 꽃, 소재, 포장지, 리본을 골라 나만의 꽃다발을 디자인하고 주문서 이미지로 공유하는 Flutter 앱입니다.
 
@@ -46,7 +46,7 @@ flutter test tool/screens.dart   # 화면을 design/screens에 이미지로 저�
 - `tool/build_assets.py`: 원본을 잘라 앱용 이미지와 위치 정보 생성
 - `tool/app_icon.py`: 앱 아이콘과 시작 화면 생성
 
-글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1), 로고는 [WindSong](https://fonts.google.com/specimen/WindSong)(SIL Open Font License 1.1)을 바탕으로 만들었습니다.
+글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1), 로고는 [Syne](https://fonts.google.com/specimen/Syne)(SIL Open Font License 1.1)을 바탕으로 만들었습니다.
 
 ## 웹앱
 

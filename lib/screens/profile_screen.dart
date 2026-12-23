@@ -164,7 +164,7 @@ class ProfileScreen extends StatelessWidget {
                   OutlinedButton(
                     onPressed: () => showLicensePage(
                       context: context,
-                      applicationName: '꽃다발 만들기',
+                      applicationName: 'oddbud',
                     ),
                     child: const Text('오픈소스 라이선스'),
                   ),

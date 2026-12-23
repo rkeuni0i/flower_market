@@ -406,8 +406,8 @@ class _Hero extends StatelessWidget {
             ),
           Positioned(
             left: 20,
-            top: MediaQuery.paddingOf(context).top + 14,
-            child: const Logo(height: 40, color: Colors.white),
+            top: MediaQuery.paddingOf(context).top + 24,
+            child: const Logo(height: 22, color: Colors.white),
           ),
           Container(
             constraints: BoxConstraints(minHeight: height),

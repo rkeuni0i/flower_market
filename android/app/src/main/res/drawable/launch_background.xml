@@ -5,6 +5,6 @@
     <item>
         <bitmap
             android:gravity="center"
-            android:src="@drawable/splash_bouquet" />
+            android:src="@drawable/splash_mark" />
     </item>
 </layer-list>

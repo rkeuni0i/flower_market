@@ -3,16 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'logo_path.dart';
 
-/// 흐르는 글씨 로고. 그림 파일이 아니라서 어떤 크기에서도 또렷하다.
+/// oddbud 글씨 로고. 그림 파일이 아니라서 어떤 크기에서도 또렷하다.
 class Logo extends StatelessWidget {
-  const Logo({super.key, this.height = 44, this.color = ink});
+  const Logo({super.key, this.height = 20, this.color = ink});
 
   final double height;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '꽃다발 만들기',
+    label: 'oddbud',
     image: true,
     child: CustomPaint(
       size: Size(height * logoWidth / logoHeight, height),
@@ -27,8 +27,6 @@ class _LogoPainter extends CustomPainter {
   final Color color;
 
   static final _letters = _parse(logoLetters);
-  static final _stem = _parse(logoStem);
-  static final _leaf = _parse(logoLeaf);
 
   /// tool/logo.py가 쓰는 SVG 명령(대문자, 절대 좌표)만 읽는다.
   static Path _parse(String data) {
@@ -85,18 +83,7 @@ class _LogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.height / logoHeight);
-    final fill = Paint()..color = color;
-    Paint line(double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas
-      ..drawPath(_letters, fill)
-      ..drawPath(_letters, line(1.4))
-      ..drawPath(_stem, line(2))
-      ..drawPath(_leaf, fill);
+    canvas.drawPath(_letters, Paint()..color = color);
   }
 
   @override

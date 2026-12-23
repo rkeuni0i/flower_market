@@ -25,7 +25,7 @@ for y, back, front in ((240, "#D9E2FF", "#1B2A57"), (450, "#23304F", "#C3D0FF"))
     tile.alpha_composite(ink)
     put(masked(crop_center(tile, 288), "circle"), 180, 490, y)
 # 안드로이드 12 이상: 가운데 3분의 2 원만 보인다.
-art = Image.open(R + "drawable-xxhdpi/splash_bouquet.png").convert("RGBA")
+art = Image.open(R + "drawable-xxhdpi/splash_mark.png").convert("RGBA")
 hole = Image.new("L", art.size)
 hole.paste(masked(crop_center(art, 576), "circle").getchannel("A"), (144, 144))
 cut = art.copy()

@@ -148,7 +148,7 @@ class GiftScreen extends StatelessWidget {
     final kinds = kindsIn(bouquet);
     final meanings = kinds.where((f) => f.info.meaning != null);
     return Scaffold(
-      appBar: AppBar(title: const Logo(height: 34)),
+      appBar: AppBar(title: const Logo(height: 18)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [

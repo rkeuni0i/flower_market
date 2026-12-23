@@ -32,7 +32,7 @@ flutter:
     - assets/wraps/
     - assets/ribbons/
     - assets/fonts/OFL.txt
-    - assets/fonts/WindSong-OFL.txt
+    - assets/fonts/Syne-OFL.txt
   fonts:
     - family: Pretendard
       fonts:
