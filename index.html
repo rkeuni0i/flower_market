@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base href="/flower_market/">
+
+  <meta charset="UTF-8">
+  <!-- 화면 끝까지 쓰고, 노치와 홈 막대는 앱의 SafeArea가 피한다. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="꽃다발을 직접 디자인하는 앱">
+
+
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="oddbud">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>oddbud</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #FFFFFF; }
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      font: 15px -apple-system, sans-serif; color: #151515; background: #8F90A4;
+    }
+    #loading div { position: relative; width: 270px; height: 340px; }
+    #loading .flower { position: absolute; right: 4px; top: 0; height: 340px; transform: rotate(9deg); }
+    #loading .logo { position: absolute; left: 0; top: 92px; width: 240px; }
+  </style>
+</head>
+<body>
+  <!-- 앱을 내려받는 동안 빈 화면 대신 보여 준다. -->
+  <div id="loading" role="status">
+    <div>
+      <img class="flower" src="icons/loading.webp" alt="">
+      <img class="logo" src="icons/logo.svg" alt="oddbud">
+    </div>
+    꽃을 준비하고 있어요
+  </div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
+  </script>
+  <script src="kakao_map.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
