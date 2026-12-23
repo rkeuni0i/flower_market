@@ -37,3 +37,9 @@ flutter test tool/screens.dart   # 화면을 design/screens에 이미지로 저�
 - `tool/app_icon.py`: 앱 아이콘과 시작 화면 생성
 
 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)(SIL Open Font License 1.1)입니다.
+
+## 웹앱
+
+https://rkeuni0i.github.io/flower_market/
+
+`bash tool/deploy_web.sh`로 다시 배포합니다.
