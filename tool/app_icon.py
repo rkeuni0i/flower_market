@@ -192,6 +192,13 @@ def apply():
     for size in (192, 512):
         save(rounded, f"web/icons/Icon-{size}.png", size)
         save(crop_center(full, FULL * 84 // 108), f"web/icons/Icon-maskable-{size}.png", size)
+    # 아이폰은 투명한 모서리를 검게 채우므로 꽉 찬 사각형을 준다.
+    save(square.convert("RGB"), "web/icons/apple-touch-icon.png", 180)
+    loading = splash(spec)
+    loading = loading.crop(loading.getchannel("A").point(lambda a: 255 * (a > 8)).getbbox())
+    loading.thumbnail((396, 660), Image.LANCZOS)
+    loading.save("web/icons/loading.webp", quality=88)
+    print("web 로딩 그림 크기:", loading.size)
     save(rounded, "web/favicon.png", 48)
     # 플레이스토어가 모서리를 직접 둥글게 자른다.
     save(square, "store/play_icon_512.png", 512)

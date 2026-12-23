@@ -1,10 +1,12 @@
 {
+    "id": "flower-market",
+    "lang": "ko",
     "name": "꽃다발 만들기",
     "short_name": "꽃다발",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#EFEFED",
-    "theme_color": "#4A1526",
+    "theme_color": "#EFEFED",
     "description": "꽃다발을 직접 디자인하는 앱",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

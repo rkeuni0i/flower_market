@@ -53,7 +53,8 @@ class _OrderSheetScreenState extends State<OrderSheetScreen> {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       await widget.share(data!.buffer.asUint8List());
-    } on Exception catch (e) {
+    } on Object catch (e) {
+      // 브라우저가 던지는 오류는 Exception이 아닐 수 있다.
       debugPrint('주문서 공유 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

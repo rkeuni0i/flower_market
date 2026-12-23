@@ -24,6 +24,7 @@ flutter:
     - assets/flowers/
     - assets/wraps/
     - assets/ribbons/
+    - assets/fonts/OFL.txt
   fonts:
     - family: Pretendard
       fonts:
