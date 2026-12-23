@@ -4,7 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1 # Git Bash가 --base-href를 윈도우 경로로 바꾸지 않게 한다.
 
-flutter build web --release --no-web-resources-cdn --base-href /flower_market/
+# 카카오맵 키는 깃에 올리지 않는 kakao_key.txt에서 읽는다. 없으면 OpenStreetMap을 쓴다.
+key=$(tr -d '[:space:]' < kakao_key.txt 2>/dev/null || true)
+flutter build web --release --no-web-resources-cdn --base-href /flower_market/ \
+  --dart-define=KAKAO_JS_KEY="$key"
 rm -f build/web/canvaskit/*.symbols build/web/canvaskit/*/*.symbols
 touch build/web/.nojekyll
 

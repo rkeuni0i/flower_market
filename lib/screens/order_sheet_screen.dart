@@ -6,6 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/bouquet.dart';
+import '../models/flower_info.dart';
+import '../models/gift.dart';
+import '../models/market.dart';
+import '../widgets/common.dart';
 import '../widgets/order_sheet.dart';
 
 Future<void> _shareImage(Uint8List png) => SharePlus.instance.share(
@@ -34,7 +38,14 @@ class _OrderSheetScreenState extends State<OrderSheetScreen> {
   final _sheetKey = GlobalKey();
   final _date = TextEditingController();
   final _note = TextEditingController();
+  var _rule = Substitution.sameTone;
   bool _busy = false;
+
+  /// 지금 구하기 어려울 수 있는 꽃.
+  late final _late = [
+    for (final f in kindsIn(widget.bouquet))
+      if (!f.inSeason(DateTime.now().month)) f.name,
+  ];
 
   @override
   void dispose() {
@@ -100,7 +111,28 @@ class _OrderSheetScreenState extends State<OrderSheetScreen> {
                     hintText: '예: 리본은 짧게 묶어 주세요',
                   ),
                 ),
-                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('꽃이 없을 때 어떻게 할까요?', style: strongStyle),
+                      const SizedBox(height: 6),
+                      Choices<Substitution>(
+                        values: Substitution.values,
+                        selected: _rule,
+                        label: (r) => r.label,
+                        onSelected: (r) => setState(() => _rule = r),
+                      ),
+                      if (_late.isNotEmpty)
+                        Text(
+                          '지금은 제철이 아니라 구하기 어려울 수 있어요: ${_late.join(', ')}',
+                          style: noteStyle,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 FittedBox(
                   child: RepaintBoundary(
                     key: _sheetKey,
@@ -110,6 +142,7 @@ class _OrderSheetScreenState extends State<OrderSheetScreen> {
                         bouquet: widget.bouquet,
                         date: _date.text.trim(),
                         note: _note.text.trim(),
+                        substitution: _rule.label,
                       ),
                     ),
                   ),

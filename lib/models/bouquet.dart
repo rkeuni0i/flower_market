@@ -153,6 +153,13 @@ class StemPose {
   late final double angle;
 }
 
+typedef _Snapshot = ({
+  BouquetSize size,
+  WrapStyle wrap,
+  RibbonStyle ribbon,
+  List<Stem> stems,
+});
+
 typedef BouquetLine = ({String name, int count, int price});
 
 class Bouquet extends ChangeNotifier {
@@ -164,6 +171,11 @@ class Bouquet extends ChangeNotifier {
   List<Stem> _stems = const [];
   int _nextId = 0;
   int? _selectedId;
+  int? _budget;
+
+  /// 되돌리기용 이전 상태. 최근 것이 뒤에 있다.
+  final _history = <_Snapshot>[];
+  static const _maxHistory = 50;
 
   static RibbonStyle _ribbonOf(WrapStyle wrap) =>
       byId(ribbonStyles, (r) => r.id, wrap.ribbonId);
@@ -174,6 +186,37 @@ class Bouquet extends ChangeNotifier {
   List<Stem> get stems => List.unmodifiable(_stems);
   int? get selectedId => _selectedId;
   bool get isFull => _stems.length >= _size.maxStems;
+
+  bool get canUndo => _history.isNotEmpty;
+
+  /// 고객이 정한 예산(원). 정하지 않았으면 null이다.
+  int? get budget => _budget;
+
+  /// 예산에서 남은 금액. 넘었으면 음수다.
+  int? get budgetLeft => _budget == null ? null : _budget! - totalPrice;
+
+  void setBudget(int? won) {
+    _budget = won;
+    notifyListeners();
+  }
+
+  void _remember() {
+    _history.add((size: _size, wrap: _wrap, ribbon: _ribbon, stems: _stems));
+    if (_history.length > _maxHistory) _history.removeAt(0);
+  }
+
+  void forgetHistory() => _history.clear();
+
+  void undo() {
+    if (_history.isEmpty) return;
+    final last = _history.removeLast();
+    _size = last.size;
+    _wrap = last.wrap;
+    _ribbon = last.ribbon;
+    _stems = last.stems;
+    _selectedId = null;
+    notifyListeners();
+  }
 
   int countOf(Flower flower) =>
       _stems.where((s) => s.flower.id == flower.id).length;
@@ -201,6 +244,7 @@ class Bouquet extends ChangeNotifier {
   /// 자리가 없으면 false를 돌려준다.
   bool add(Flower flower) {
     if (isFull) return false;
+    _remember();
     final used = {
       for (final s in _stems)
         if (s.flower.kind == flower.kind) s.slot,
@@ -256,6 +300,7 @@ class Bouquet extends ChangeNotifier {
   }
 
   void remove(int id) {
+    _remember();
     _stems = _stems.where((s) => s.id != id).toList();
     if (_selectedId == id) _selectedId = null;
     notifyListeners();
@@ -267,7 +312,9 @@ class Bouquet extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 끌기를 시작할 때 부른다.
   void bringToFront(int id) {
+    _remember();
     final stem = _stems.firstWhere((s) => s.id == id);
     _stems = [..._stems.where((s) => s.id != id), stem];
     _selectedId = id;
@@ -290,12 +337,16 @@ class Bouquet extends ChangeNotifier {
 
   /// 리본을 따로 고르지 않았다면 포장지와 어울리는 리본으로 함께 바꾼다.
   void setWrap(WrapStyle wrap) {
+    if (wrap.id == _wrap.id) return;
+    _remember();
     if (_ribbon.id == _wrap.ribbonId) _ribbon = _ribbonOf(wrap);
     _wrap = wrap;
     notifyListeners();
   }
 
   void setRibbon(RibbonStyle ribbon) {
+    if (ribbon.id == _ribbon.id) return;
+    _remember();
     _ribbon = ribbon;
     notifyListeners();
   }
@@ -303,6 +354,8 @@ class Bouquet extends ChangeNotifier {
   /// 이미 꽂은 꽃이 새 크기에 다 들어가지 않으면 바꾸지 않는다.
   bool setSize(BouquetSize size) {
     if (_stems.length > size.maxStems) return false;
+    if (size == _size) return true;
+    _remember();
     _size = size;
     notifyListeners();
     return true;
@@ -310,6 +363,7 @@ class Bouquet extends ChangeNotifier {
 
   /// 직접 옮긴 꽃까지 모두 자동 배치로 되돌린다.
   void arrange() {
+    _remember();
     final next = {FlowerKind.flower: 0, FlowerKind.foliage: 0};
     final placed = <Stem>[];
     for (final s in [..._stems]..sort((a, b) => a.id.compareTo(b.id))) {
@@ -331,6 +385,7 @@ class Bouquet extends ChangeNotifier {
 
   /// 비운 뒤 되돌릴 수 있도록 이전 꽃 목록을 돌려준다.
   List<Stem> clear() {
+    _remember();
     final previous = _stems;
     _stems = const [];
     _selectedId = null;
@@ -340,6 +395,7 @@ class Bouquet extends ChangeNotifier {
 
   void restore(List<Stem> stems) {
     if (_stems.isNotEmpty || stems.length > _size.maxStems) return;
+    _remember();
     _stems = stems;
     notifyListeners();
   }
@@ -354,6 +410,7 @@ class Bouquet extends ChangeNotifier {
       'size': _size.name,
       'wrap': _wrap.id,
       'ribbon': _ribbon.id,
+      'budget': ?_budget,
       'stems': [
         for (final s in _stems)
           {
@@ -401,6 +458,8 @@ class Bouquet extends ChangeNotifier {
     _size = size;
     _wrap = byId(wrapStyles, (w) => w.id, json['wrap']);
     _ribbon = byId(ribbonStyles, (r) => r.id, json['ribbon']);
+    _budget = json['budget'] as int?;
+    _history.clear();
     _stems = stems;
     _nextId = nextId;
     _selectedId = null;

@@ -10,6 +10,7 @@ class OrderSheet extends StatelessWidget {
     required this.bouquet,
     this.date = '',
     this.note = '',
+    this.substitution = '',
   });
 
   /// 화면 크기와 관계없이 같은 이미지가 나오도록 너비를 고정한다.
@@ -18,6 +19,9 @@ class OrderSheet extends StatelessWidget {
   final Bouquet bouquet;
   final String date;
   final String note;
+
+  /// 꽃이 없을 때 꽃집이 따를 규칙.
+  final String substitution;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +75,9 @@ class OrderSheet extends StatelessWidget {
             const SizedBox(height: 16),
             if (date.isNotEmpty) field('받는 날', date),
             if (note.isNotEmpty) field('요청 사항', note),
-            if (date.isNotEmpty || note.isNotEmpty) const Divider(),
+            if (substitution.isNotEmpty) field('꽃이 없으면', substitution),
+            if (date.isNotEmpty || note.isNotEmpty || substitution.isNotEmpty)
+              const Divider(),
             for (final line in bouquet.flowerLines)
               row('${line.name} ${line.count}송이', formatWon(line.price)),
             row('포장지, ${bouquet.wrap.name}', formatWon(bouquet.wrap.price)),

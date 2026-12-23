@@ -1,7 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/bouquet.dart';
 import '../models/catalog.dart';
+import '../models/flower_info.dart';
+import '../models/market.dart';
 import '../theme.dart';
 
 enum _Tab {
@@ -22,11 +26,15 @@ class MaterialTray extends StatefulWidget {
     required this.bouquet,
     required this.colors,
     required this.onMessage,
+    this.shop,
   });
 
   final Bouquet bouquet;
   final SceneColors colors;
   final ValueChanged<String> onMessage;
+
+  /// 이 꽃집이 파는 재료만 보여 준다. null이면 모든 재료다.
+  final Shop? shop;
 
   @override
   State<MaterialTray> createState() => _MaterialTrayState();
@@ -37,6 +45,20 @@ class _MaterialTrayState extends State<MaterialTray> {
 
   Bouquet get _bouquet => widget.bouquet;
   SceneColors get _colors => widget.colors;
+  Shop? get _shop => widget.shop;
+
+  String _price(int won) => formatWon(_shop?.priced(won) ?? won);
+
+  /// 파는 것만 남기고, 다 떨어진 것은 뒤로 보낸다.
+  List<T> _carried<T>(Iterable<T> items, String Function(T) key) {
+    final shop = _shop;
+    if (shop == null) return items.toList();
+    final some = items.where((e) => shop.materials.containsKey(key(e)));
+    return [
+      ...some.where((e) => shop.has(key(e))),
+      ...some.where((e) => !shop.has(key(e))),
+    ];
+  }
 
   void _add(Flower flower) {
     if (_bouquet.add(flower)) return;
@@ -59,13 +81,15 @@ class _MaterialTrayState extends State<MaterialTray> {
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
           child: Row(
             children: [for (final tab in _Tab.values) _tabButton(tab)],
           ),
         ),
         SizedBox(
-          height: 122 + MediaQuery.textScalerOf(context).scale(40),
+          height:
+              122 +
+              MediaQuery.textScalerOf(context).scale(_shop == null ? 40 : 56),
           child: ListView(
             key: PageStorageKey(_tab),
             scrollDirection: Axis.horizontal,
@@ -96,7 +120,20 @@ class _MaterialTrayState extends State<MaterialTray> {
           ),
         ),
         onPressed: () => setState(() => _tab = tab),
-        child: Text(tab.label),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? _colors.ink : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Text(tab.label),
+          ),
+        ),
       ),
     );
   }
@@ -104,12 +141,13 @@ class _MaterialTrayState extends State<MaterialTray> {
   Iterable<Widget> _cards() => switch (_tab) {
     _Tab.flower => _flowerCards(FlowerKind.flower),
     _Tab.foliage => _flowerCards(FlowerKind.foliage),
-    _Tab.wrap => wrapStyles.map(
+    _Tab.wrap => _carried(wrapStyles, wrapKey).map(
       (w) => _Card(
         width: 104,
         colors: _colors,
         name: w.name,
-        price: formatWon(w.price),
+        price: _price(w.price),
+        soldOut: !(_shop?.has(wrapKey(w)) ?? true),
         semantics: '${w.name} 포장지',
         selected: _bouquet.wrap.id == w.id,
         onTap: () => _bouquet.setWrap(w),
@@ -119,12 +157,13 @@ class _MaterialTrayState extends State<MaterialTray> {
         ),
       ),
     ),
-    _Tab.ribbon => ribbonStyles.map(
+    _Tab.ribbon => _carried(ribbonStyles, ribbonKey).map(
       (r) => _Card(
         width: 104,
         colors: _colors,
         name: r.name,
-        price: formatWon(r.price),
+        price: _price(r.price),
+        soldOut: !(_shop?.has(ribbonKey(r)) ?? true),
         semantics: '${r.name} 리본',
         selected: _bouquet.ribbon.id == r.id,
         onTap: () => _bouquet.setRibbon(r),
@@ -157,26 +196,44 @@ class _MaterialTrayState extends State<MaterialTray> {
     ),
   };
 
-  Iterable<Widget> _flowerCards(FlowerKind kind) =>
-      flowers.where((f) => f.kind == kind).map((f) {
-        final count = _bouquet.countOf(f);
-        return _Card(
-          width: 88,
-          colors: _colors,
-          name: f.name,
-          price: formatWon(f.price),
-          semantics: '${f.name} 추가',
-          count: count,
-          onTap: () => _add(f),
-          onRemove: count == 0 ? null : () => _bouquet.removeLatest(f),
-          picture: _FlowerPhoto(f),
-        );
+  Iterable<Widget> _flowerCards(FlowerKind kind) {
+    final shop = _shop;
+    final all = flowers.where((f) => f.kind == kind);
+    final items = shop == null ? all.toList() : all.where(shop.carries).toList()
+      ..sort((a, b) {
+        if (shop == null) return 0;
+        final gone =
+            (shop.leftOf(a) == 0 ? 1 : 0) - (shop.leftOf(b) == 0 ? 1 : 0);
+        return gone != 0 ? gone : flowers.indexOf(a) - flowers.indexOf(b);
       });
+    return items.map((f) {
+      final count = _bouquet.countOf(f);
+      final left = shop == null ? null : shop.leftOf(f) - count;
+      return _Card(
+        width: 88,
+        colors: _colors,
+        name: f.name,
+        price: formatWon(shop?.priceOf(f) ?? f.price),
+        semantics: '${f.name} 추가',
+        count: count,
+        soldOut: left != null && left <= 0 && count == 0,
+        onTap: left != null && left <= 0
+            ? () => widget.onMessage('이 꽃집에 남은 꽃을 모두 담았어요: ${f.name}')
+            : () => _add(f),
+        onRemove: count == 0 ? null : () => _bouquet.removeLatest(f),
+        left: kind == FlowerKind.flower ? left : null,
+        badge: shop != null || f.inSeason(DateTime.now().month)
+            ? null
+            : '제철 아님',
+        picture: FlowerPhoto(f),
+      );
+    });
+  }
 }
 
 /// 줄기는 잘라 내고 꽃송이가 크게 보이도록 맞춘 사진.
-class _FlowerPhoto extends StatelessWidget {
-  const _FlowerPhoto(this.flower);
+class FlowerPhoto extends StatelessWidget {
+  const FlowerPhoto(this.flower, {super.key});
 
   final Flower flower;
 
@@ -221,6 +278,9 @@ class _Card extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.count = 0,
+    this.badge,
+    this.left,
+    this.soldOut = false,
     this.onRemove,
   });
 
@@ -233,6 +293,13 @@ class _Card extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
   final int count;
+  final String? badge;
+
+  /// 꽃집에 남은 송이 수.
+  final int? left;
+
+  /// 다 떨어진 재료는 흐리게 보이고 고를 수 없다.
+  final bool soldOut;
   final VoidCallback? onRemove;
 
   @override
@@ -257,25 +324,52 @@ class _Card extends StatelessWidget {
                 Positioned.fill(
                   child: Semantics(
                     container: true,
-                    label: semantics,
+                    label: soldOut ? '$semantics, 품절' : semantics,
+                    enabled: !soldOut,
                     selected: selected,
                     button: true,
                     child: Material(
                       color: colors.cell,
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(6),
                         side: selected
                             ? BorderSide(color: colors.ink, width: 2)
                             : BorderSide.none,
                       ),
                       child: InkWell(
-                        onTap: onTap,
-                        child: SizedBox.expand(child: picture),
+                        onTap: soldOut ? null : onTap,
+                        child: SizedBox.expand(
+                          child: soldOut ? SoldOut(child: picture) : picture,
+                        ),
                       ),
                     ),
                   ),
                 ),
+                if (badge case final badge? when !soldOut)
+                  Positioned(
+                    left: 6,
+                    bottom: 6,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: colors.tray,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            badge,
+                            textScaler: TextScaler.noScaling,
+                            style: style(10, FontWeight.w600, colors.ink),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (count > 0)
                   Positioned(
                     right: 7,
@@ -287,13 +381,13 @@ class _Card extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         alignment: Alignment.center,
                         decoration: ShapeDecoration(
-                          color: colors.ink,
+                          color: colors.action,
                           shape: const StadiumBorder(),
                         ),
                         child: Text(
                           '$count',
                           textScaler: TextScaler.noScaling,
-                          style: style(12, FontWeight.w600, colors.tray),
+                          style: style(12, FontWeight.w700, colors.onAction),
                         ),
                       ),
                     ),
@@ -331,16 +425,65 @@ class _Card extends StatelessWidget {
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: style(13, FontWeight.w600, colors.ink),
+              style: style(13, FontWeight.w400, colors.ink),
             ),
           ),
           Text(
             price,
             maxLines: 1,
-            style: style(12, FontWeight.w400, colors.faint),
+            style: style(13, FontWeight.w700, colors.ink),
           ),
+          if (left case final left? when !soldOut)
+            Text(
+              '${left < 0 ? 0 : left}송이 남음',
+              maxLines: 1,
+              style: style(12, FontWeight.w400, colors.faint),
+            ),
         ],
       ),
     );
   }
+}
+
+/// 흐리게 가리고 '품절'이라고 적는다.
+class SoldOut extends StatelessWidget {
+  const SoldOut({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Opacity(
+        opacity: 0.5,
+        child: ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+          child: child,
+        ),
+      ),
+      const Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ink,
+            borderRadius: BorderRadius.all(Radius.circular(4)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: ExcludeSemantics(
+              child: Text(
+                '품절',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: pop,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }

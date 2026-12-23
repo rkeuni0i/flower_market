@@ -108,6 +108,13 @@ const flowers = <Flower>[
 
 const wrapStyles = <WrapStyle>[
   WrapStyle(
+    'organza',
+    '주름 오간자',
+    8000,
+    scene: Color(0xFFAAB4A6),
+    ribbonId: 'chiffon',
+  ),
+  WrapStyle(
     'stripe',
     '캔디 스트라이프',
     5500,
@@ -120,14 +127,6 @@ const wrapStyles = <WrapStyle>[
     5000,
     scene: Color(0xFF2B2829),
     ribbonId: 'cobalt',
-    dark: true,
-  ),
-  WrapStyle(
-    'organza',
-    '주름 오간자',
-    8000,
-    scene: Color(0xFF63686A),
-    ribbonId: 'chiffon',
     dark: true,
   ),
   WrapStyle(

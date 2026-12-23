@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flower_market/data/design_store.dart';
+import 'package:flower_market/data/market_store.dart';
 import 'package:flower_market/main.dart';
 import 'package:flower_market/models/bouquet.dart';
 import 'package:flower_market/models/catalog.dart';
@@ -25,7 +26,13 @@ void main() {
 
   Future<DesignStore> pumpApp(WidgetTester tester) async {
     final store = await DesignStore.open();
-    await tester.pumpWidget(FlowerMarketApp(key: UniqueKey(), store: store));
+    await tester.pumpWidget(
+      FlowerMarketApp(
+        key: UniqueKey(),
+        store: store,
+        market: await MarketStore.open(),
+      ),
+    );
     await tester.pumpAndSettle();
     return store;
   }
@@ -38,6 +45,9 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
+    // 작은 화면에서는 떠 있는 메뉴 아래로 내려간 카드가 있다.
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -65,7 +75,7 @@ void main() {
     expect(store.designs, hasLength(1));
 
     await tap(tester, find.text('닫기'));
-    expect(find.text('작업대'), findsOneWidget);
+    expect(find.text('작업대', skipOffstage: false), findsOneWidget);
     await tap(tester, find.text('엄마 생신'));
     expect(find.text('2/12송이, 예상 가격'), findsOneWidget);
   });
@@ -75,6 +85,7 @@ void main() {
     await tap(tester, find.bySemanticsLabel('거베라 추가'));
     await saveAs(tester, '생일');
     expect(find.text('‘생일’ 저장했어요'), findsOneWidget);
+    await tap(tester, find.text('완성'));
     await tap(tester, find.text('주문서 만들기'));
     expect(find.text('이미지로 공유'), findsOneWidget);
   });
@@ -90,7 +101,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tap(tester, find.text('저장 안 함'));
-    expect(find.text('작업대'), findsOneWidget);
+    expect(find.text('작업대', skipOffstage: false), findsOneWidget);
     expect(store.draft, isNull);
   });
 
@@ -99,7 +110,7 @@ void main() {
     await tap(tester, find.text('바람결'));
     expect(find.text('9/12송이, 예상 가격'), findsOneWidget);
     await tap(tester, find.text('닫기'));
-    expect(find.text('작업대'), findsOneWidget);
+    expect(find.text('작업대', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('이름 바꾸기, 복제, 삭제와 되돌리기', (tester) async {

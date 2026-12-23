@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 지도 그림을 내려받고, 허락하면 내 주변 꽃집을 찾는다. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="꽃다발 만들기"
         android:name="${applicationName}"

@@ -1,20 +1,36 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/design_store.dart';
+import '../data/market_store.dart';
 import '../models/bouquet.dart';
+import '../models/catalog.dart';
+import '../models/flower_info.dart';
 import '../models/samples.dart';
 import '../theme.dart';
 import '../widgets/bouquet_picture.dart';
+import '../widgets/common.dart';
+import '../widgets/logo.dart';
+import '../widgets/material_tray.dart';
 import '../widgets/name_dialog.dart';
 import 'composer_screen.dart';
+import 'publish_screen.dart';
+import 'recommend_screen.dart';
 
-enum _Action { rename, duplicate, delete }
+enum _Action { rename, duplicate, publish, delete }
 
 /// 만든 꽃다발을 모아 보는 첫 화면.
 class WorkbenchScreen extends StatefulWidget {
-  const WorkbenchScreen({super.key, required this.store});
+  const WorkbenchScreen({
+    super.key,
+    required this.store,
+    required this.market,
+    this.openDraftAfter,
+  });
 
   final DesignStore store;
+  final MarketStore market;
+  final Future<void>? openDraftAfter;
 
   @override
   State<WorkbenchScreen> createState() => _WorkbenchScreenState();
@@ -28,17 +44,25 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     super.initState();
     // 만들다가 앱이 꺼졌다면 바로 이어서 보여 준다.
     if (_store.draft case final draft?) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _open(draft.designId, draft.bouquet);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await widget.openDraftAfter;
+        if (mounted) {
+          _open(draft.designId, draft.bouquet, shopId: draft.shopId);
+        }
       });
     }
   }
 
-  void _open(String? id, Map<String, Object?>? bouquet) {
+  void _open(String? id, Map<String, Object?>? bouquet, {String? shopId}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ComposerScreen(store: _store, designId: id, initial: bouquet),
+        builder: (_) => ComposerScreen(
+          store: _store,
+          market: widget.market,
+          designId: id,
+          initial: bouquet,
+          shopId: shopId,
+        ),
       ),
     );
   }
@@ -70,6 +94,16 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
           Bouquet()..load(design.bouquet),
         );
         if (!await _store.save(copy)) _message('복제하지 못했어요. 다시 시도해 주세요');
+      case _Action.publish:
+        final done = await openPage<bool>(
+          context,
+          PublishScreen(
+            store: _store,
+            market: widget.market,
+            designId: design.id,
+          ),
+        );
+        if (done == true) _message('둘러보기에 올렸어요');
       case _Action.delete:
         if (!await _store.delete(design.id)) {
           _message('삭제하지 못했어요. 다시 시도해 주세요');
@@ -88,8 +122,14 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
+      floatingActionButton: _QuickButton(
+        onTap: () => openPage<void>(
+          context,
+          RecommendScreen(store: _store, market: widget.market),
+        ),
+      ),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
         child: ListenableBuilder(
           listenable: _store,
           builder: (context, _) {
@@ -102,10 +142,10 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                 SliverToBoxAdapter(child: _header(designs.isEmpty)),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
-                    16,
+                    20,
                     0,
-                    16,
-                    16 + MediaQuery.paddingOf(context).bottom,
+                    20,
+                    8 + MediaQuery.paddingOf(context).bottom,
                   ),
                   sliver: SliverLayoutBuilder(
                     builder: (context, constraints) => SliverList.list(
@@ -113,6 +153,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
                     ),
                   ),
                 ),
+                SliverToBoxAdapter(child: _season()),
               ],
             );
           },
@@ -121,26 +162,21 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     );
   }
 
-  /// 가장 최근 꽃다발은 크게, 나머지는 나란히 놓는다.
+  /// 사진 아래에 이름과 가격을 둔 카드를 나란히 놓는다.
   List<Widget> _rows(List<Widget> cards, double width) {
-    const gap = 12.0;
+    const gap = 10.0;
     final columns = (width / 200).floor().clamp(2, 5);
-    final wide = columns > 2;
-    final rest = wide ? cards : cards.skip(1).toList();
     return [
-      if (!wide) AspectRatio(aspectRatio: 0.88, child: cards.first),
-      if (!wide) const SizedBox(height: gap),
-      for (var i = 0; i < rest.length; i += columns)
+      for (var i = 0; i < cards.length; i += columns)
         Padding(
-          padding: const EdgeInsets.only(bottom: gap),
+          padding: const EdgeInsets.only(bottom: 24),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var c = 0; c < columns; c++) ...[
                 if (c > 0) const SizedBox(width: gap),
                 Expanded(
-                  child: i + c < rest.length
-                      ? AspectRatio(aspectRatio: 0.69, child: rest[i + c])
-                      : const SizedBox(),
+                  child: i + c < cards.length ? cards[i + c] : const SizedBox(),
                 ),
               ],
             ],
@@ -149,44 +185,62 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     ];
   }
 
-  Widget _header(bool empty) => Padding(
-    padding: const EdgeInsets.fromLTRB(22, 14, 16, 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                '작업대',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.8,
-                ),
-              ),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(64, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-              ),
-              onPressed: () => _open(null, null),
-              child: const Text('새 꽃다발'),
-            ),
-          ],
+  Widget _header(bool empty) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Hero(onStart: () => _open(null, null)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 40, 20, 16),
+        child: SectionTitle(
+          '작업대',
+          eyebrow: empty ? '예시를 열어 마음대로 바꿔 보세요' : '이어서 만들어 볼까요?',
         ),
-        if (empty)
-          const Padding(
-            padding: EdgeInsets.only(top: 6, right: 6),
-            child: Text(
-              '아직 저장한 꽃다발이 없어요. 예시를 열어 바꿔 보세요.',
-              style: TextStyle(fontSize: 14, height: 1.5),
+      ),
+    ],
+  );
+
+  /// 지금 구하기 쉬운 꽃을 옆으로 밀어 보고, 고르면 그 꽃으로 시작한다.
+  Widget _season() {
+    final month = DateTime.now().month;
+    final items = [
+      ...flowers.where(
+        (f) =>
+            f.kind == FlowerKind.flower &&
+            f.info.season != null &&
+            f.inSeason(month),
+      ),
+    ];
+    if (items.isEmpty) return const SizedBox(height: 90);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 90),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: SectionTitle('$month월에 예쁜 꽃', eyebrow: '한 송이부터 시작해 보세요'),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final f in items)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: _FlowerCard(
+                      flower: f,
+                      onTap: () => _open(null, (Bouquet()..add(f)).toJson()),
+                    ),
+                  ),
+              ],
             ),
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _sampleCard(Sample sample, Bouquet bouquet) => _BouquetCard(
     key: ValueKey(sample.name),
@@ -221,71 +275,274 @@ class _BouquetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SceneColors.of(bouquet.wrap);
-    return Material(
-      color: colors.scene,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpen,
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: 0.8,
+          child: Material(
+            color: colors.scene,
+            borderRadius: BorderRadius.circular(6),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 16, 10, 0),
-                    child: Center(child: BouquetPicture(bouquet: bouquet)),
+                Positioned.fill(
+                  child: Semantics(
+                    label: '$name 열기',
+                    button: true,
+                    child: InkWell(
+                      onTap: onOpen,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+                        child: Center(child: BouquetPicture(bouquet: bouquet)),
+                      ),
+                    ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: colors.ink,
+                if (onAction != null)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: PopupMenuButton<_Action>(
+                      tooltip: '$name 메뉴',
+                      iconColor: colors.ink,
+                      onSelected: onAction,
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: _Action.rename,
+                          child: Text('이름 바꾸기'),
                         ),
-                      ),
-                      Text(
-                        '${bouquet.stems.length}송이, ${formatWon(bouquet.totalPrice)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: colors.ink.withValues(alpha: 0.85),
+                        PopupMenuItem(
+                          value: _Action.duplicate,
+                          child: Text('복제'),
                         ),
-                      ),
-                    ],
+                        PopupMenuItem(
+                          value: _Action.publish,
+                          child: Text('둘러보기에 올리기'),
+                        ),
+                        PopupMenuItem(value: _Action.delete, child: Text('삭제')),
+                      ],
+                    ),
                   ),
+              ],
+            ),
+          ),
+        ),
+        InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, height: 1.35),
+                  ),
+                ),
+                Text(
+                  formatWon(bouquet.totalPrice),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.45,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text('${bouquet.stems.length}송이', style: noteStyle),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 화면을 가득 채운 첫 장면.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.onStart});
+
+  final VoidCallback onStart;
+
+  static final _bouquet = buildSample(samples.last);
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final tall = size.height > size.width;
+    final height = tall ? (size.height * 0.68).clamp(440.0, 640.0) : 420.0;
+    return Container(
+      color: _bouquet.wrap.scene,
+      width: double.infinity,
+      constraints: BoxConstraints(minHeight: height),
+      child: Stack(
+        children: [
+          // 넓은 화면에서는 글자 옆에, 세로 화면에서는 뒤에 크게 놓는다.
+          Positioned(
+            top: tall ? 40 : 10,
+            bottom: tall ? 70 : 10,
+            left: tall ? 10 : size.width * 0.4,
+            right: tall ? -70 : 0,
+            child: ExcludeSemantics(
+              child: Center(child: BouquetPicture(bouquet: _bouquet)),
+            ),
+          ),
+          if (tall)
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.5, 0.85],
+                    colors: [Color(0x00151515), Color(0xE6151515)],
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            left: 20,
+            top: MediaQuery.paddingOf(context).top + 14,
+            child: const Logo(height: 40, color: Colors.white),
+          ),
+          Container(
+            constraints: BoxConstraints(minHeight: height),
+            alignment: Alignment.bottomLeft,
+            padding: const EdgeInsets.fromLTRB(20, 120, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '보면서 만드는 꽃다발',
+                  style: TextStyle(fontSize: 14, color: Colors.white),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '한 송이씩\n내 마음대로',
+                  style: TextStyle(
+                    fontSize: 32,
+                    height: 1.28,
+                    letterSpacing: -1,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: pop,
+                    foregroundColor: ink,
+                    minimumSize: const Size(64, 48),
+                  ),
+                  onPressed: onStart,
+                  child: const Text('새 꽃다발'),
                 ),
               ],
             ),
-            if (onAction != null)
-              Positioned(
-                right: 2,
-                top: 2,
-                child: PopupMenuButton<_Action>(
-                  tooltip: '$name 메뉴',
-                  iconColor: colors.ink,
-                  onSelected: onAction,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: _Action.rename, child: Text('이름 바꾸기')),
-                    PopupMenuItem(value: _Action.duplicate, child: Text('복제')),
-                    PopupMenuItem(value: _Action.delete, child: Text('삭제')),
-                  ],
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _FlowerCard extends StatelessWidget {
+  const _FlowerCard({required this.flower, required this.onTap});
+
+  final Flower flower;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: SizedBox(
+      width: 150,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 188,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: mist,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Stack(
+              children: [
+                Positioned.fill(child: FlowerPhoto(flower)),
+                const Positioned(left: 8, bottom: 8, child: PopTag('제철')),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            flower.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, height: 1.35),
+          ),
+          Text(
+            formatWon(flower.price),
+            style: const TextStyle(
+              fontSize: 16,
+              height: 1.45,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 화면에 떠 있는 추천 버튼.
+class _QuickButton extends StatelessWidget {
+  const _QuickButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: ink,
+    shape: const StadiumBorder(),
+    elevation: 4,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(18, 0, 12, 0),
+              child: Text(
+                '고르기 어렵다면',
+                style: TextStyle(fontSize: 13, color: Colors.white),
+              ),
+            ),
+            DecoratedBox(
+              decoration: ShapeDecoration(color: pop, shape: StadiumBorder()),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                child: Text(
+                  '추천받기',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

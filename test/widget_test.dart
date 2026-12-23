@@ -1,4 +1,5 @@
 import 'package:flower_market/data/design_store.dart';
+import 'package:flower_market/data/market_store.dart';
 import 'package:flower_market/main.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> pumpApp(WidgetTester tester) async {
-  await tester.pumpWidget(FlowerMarketApp(store: await DesignStore.open()));
+  await tester.pumpWidget(
+    FlowerMarketApp(
+      store: await DesignStore.open(),
+      market: await MarketStore.open(),
+    ),
+  );
+  await tester.ensureVisible(find.text('새 꽃다발'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('새 꽃다발'));
   await tester.pumpAndSettle();
 }
@@ -32,7 +40,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('거베라 추가'));
     await tester.pumpAndSettle();
     expect(find.text('1/12송이, 예상 가격'), findsOneWidget);
-    expect(find.text('18,500원'), findsOneWidget);
+    expect(find.text('22,000원'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('거베라'));
     await tester.pumpAndSettle();

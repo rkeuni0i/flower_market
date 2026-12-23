@@ -66,7 +66,11 @@ class Design {
   };
 }
 
-typedef Draft = ({String? designId, Map<String, Object?> bouquet});
+typedef Draft = ({
+  String? designId,
+  Map<String, Object?> bouquet,
+  String? shopId,
+});
 
 /// 기기 안에 꽃다발을 저장한다. 디자인마다 따로 저장해서
 /// 하나가 손상돼도 나머지는 열 수 있다.
@@ -95,7 +99,11 @@ class DesignStore extends ChangeNotifier {
       Bouquet()
         ..load(bouquet)
         ..dispose();
-      return (designId: json['designId'] as String?, bouquet: bouquet);
+      return (
+        designId: json['designId'] as String?,
+        bouquet: bouquet,
+        shopId: json['shopId'] as String?,
+      );
     });
     return store;
   }
@@ -140,7 +148,7 @@ class DesignStore extends ChangeNotifier {
   Future<bool> delete(String id) async {
     try {
       if (!await _prefs.remove('$_prefix$id')) return false;
-    } on Exception catch (e) {
+    } on Object catch (e) {
       debugPrint('삭제 실패: $e');
       return false;
     }
@@ -149,16 +157,20 @@ class DesignStore extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> saveDraft(String? designId, Bouquet bouquet) {
-    draft = (designId: designId, bouquet: bouquet.toJson());
-    return _write(_draftKey, {'designId': designId, 'bouquet': draft!.bouquet});
+  Future<bool> saveDraft(String? designId, Bouquet bouquet, {String? shopId}) {
+    draft = (designId: designId, bouquet: bouquet.toJson(), shopId: shopId);
+    return _write(_draftKey, {
+      'designId': designId,
+      'bouquet': draft!.bouquet,
+      'shopId': ?shopId,
+    });
   }
 
   Future<void> clearDraft() async {
     draft = null;
     try {
       await _prefs.remove(_draftKey);
-    } on Exception catch (e) {
+    } on Object catch (e) {
       debugPrint('임시 저장 삭제 실패: $e');
     }
   }
@@ -166,7 +178,7 @@ class DesignStore extends ChangeNotifier {
   Future<bool> _write(String key, Map<String, Object?> json) async {
     try {
       return await _prefs.setString(key, jsonEncode(json));
-    } on Exception catch (e) {
+    } on Object catch (e) {
       debugPrint('저장 실패($key): $e');
       return false;
     }

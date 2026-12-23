@@ -58,3 +58,6 @@ __pycache__/
 key.properties
 *.jks
 *.keystore
+
+# 카카오맵 키는 공개 레포에 올리지 않는다.
+kakao_key.txt
