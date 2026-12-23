@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/design_store.dart';
 import '../data/market_store.dart';
+import '../models/gift.dart';
+import '../models/market.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/name_dialog.dart';
 import 'owner_screen.dart';
@@ -44,9 +48,11 @@ class ProfileScreen extends StatelessWidget {
     body: SafeArea(
       bottom: false,
       child: ListenableBuilder(
-        listenable: market,
+        listenable: Listenable.merge([market, store]),
         builder: (context, _) {
           final posts = market.posts.where((p) => p.mine).toList();
+          final liked = market.posts.where((p) => p.liked).toList();
+          final named = market.nickname.isNotEmpty;
           return ListView(
             padding: EdgeInsets.fromLTRB(
               16,
@@ -55,64 +61,59 @@ class ProfileScreen extends StatelessWidget {
               28 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              const Padding(
-                padding: EdgeInsets.only(left: 6, bottom: 12),
-                child: Text('내 정보', style: titleStyle),
-              ),
-              Panel(
-                onTap: () => _rename(context),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        market.nickname.isEmpty
-                            ? '아직 닉네임이 없어요'
-                            : market.nickname,
-                        style: strongStyle,
-                      ),
-                    ),
-                    Text(
-                      market.nickname.isEmpty ? '정하기' : '바꾸기',
-                      style: noteStyle,
-                    ),
-                  ],
-                ),
-              ),
-              const _Heading('내가 올린 꽃다발'),
-              if (posts.isEmpty)
-                const Text('둘러보기에 올린 꽃다발이 여기에 모여요.', style: noteStyle),
-              for (final p in posts)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Panel(
-                    onTap: () => openPage<void>(
-                      context,
-                      PostScreen(store: store, market: market, postId: p.id),
-                    ),
-                    child: Row(
+              const Text('내 정보', style: titleStyle),
+              const SizedBox(height: 14),
+              Material(
+                color: ink,
+                borderRadius: BorderRadius.circular(6),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _rename(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(
-                          width: 60,
-                          height: 72,
-                          child: BouquetTile(bouquet: p.bouquet, radius: 6),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(p.title, style: strongStyle),
-                              Text(
-                                '좋아요 ${p.totalLikes}, 댓글 ${market.commentsOf(p).length}',
-                                style: noteStyle,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                named ? market.nickname : '닉네임을 정해 주세요',
+                                style: headingStyle.copyWith(
+                                  color: Colors.white,
+                                ),
                               ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              named ? '바꾸기' : '정하기',
+                              style: strongStyle.copyWith(color: pop),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            _Count('꽃다발', store.designs.length),
+                            _Count('올린 글', posts.length),
+                            _Count('좋아요', liked.length),
+                            _Count('주문', market.myOrders.length),
+                          ],
                         ),
                       ],
                     ),
                   ),
                 ),
+              ),
+              const _Heading('좋아요한 꽃다발'),
+              if (liked.isEmpty)
+                const Text('둘러보기에서 하트를 누르면 여기에 모여요.', style: noteStyle)
+              else
+                _PostStrip(store: store, market: market, posts: liked),
+              const _Heading('내가 올린 꽃다발'),
+              if (posts.isEmpty)
+                const Text('둘러보기에 올린 꽃다발이 여기에 모여요.', style: noteStyle)
+              else
+                _PostStrip(store: store, market: market, posts: posts),
               if (market.blocked.isNotEmpty) ...[
                 const _Heading('차단한 사람'),
                 for (final e in market.blocked.entries)
@@ -153,23 +154,23 @@ class ProfileScreen extends StatelessWidget {
                 style: noteStyle,
               ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => _reset(context),
-                    child: const Text('내 활동 모두 지우기'),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => showLicensePage(
-                      context: context,
-                      applicationName: 'oddbud',
-                    ),
-                    child: const Text('오픈소스 라이선스'),
-                  ),
-                ],
+              _Line('개인정보처리방침', () async {
+                final opened = await launchUrl(
+                  privacyPage,
+                  mode: LaunchMode.externalApplication,
+                ).onError((_, _) => false);
+                if (!opened && context.mounted) {
+                  showMessage(context, '페이지를 열지 못했어요');
+                }
+              }),
+              _Line(
+                '오픈소스 라이선스',
+                () => showLicensePage(
+                  context: context,
+                  applicationName: 'oddbud',
+                ),
               ),
+              _Line('내 활동 모두 지우기', () => _reset(context)),
             ],
           );
         },
@@ -185,7 +186,111 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(6, 24, 6, 10),
-    child: Text(text, style: headingStyle),
+    padding: const EdgeInsets.fromLTRB(0, 34, 0, 12),
+    child: SectionTitle(text),
+  );
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.label, this.count);
+
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$count', style: headingStyle.copyWith(color: Colors.white)),
+          Text(
+            label,
+            style: noteStyle.copyWith(color: const Color(0xFFBDBDBD)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PostStrip extends StatelessWidget {
+  const _PostStrip({
+    required this.store,
+    required this.market,
+    required this.posts,
+  });
+
+  final DesignStore store;
+  final MarketStore market;
+  final List<Post> posts;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final p in posts)
+          Container(
+            width: 132,
+            margin: const EdgeInsets.only(right: 10),
+            child: InkWell(
+              onTap: () => openPage<void>(
+                context,
+                PostScreen(store: store, market: market, postId: p.id),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 164,
+                    width: double.infinity,
+                    child: BouquetTile(bouquet: p.bouquet),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    p.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: strongStyle,
+                  ),
+                  Text(
+                    '좋아요 ${p.totalLikes}, 댓글 ${market.commentsOf(p).length}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: noteStyle,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.text, this.onTap);
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 54),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFEDEDED))),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(text, style: bodyStyle)),
+          const Icon(Icons.chevron_right, size: 20),
+        ],
+      ),
+    ),
   );
 }

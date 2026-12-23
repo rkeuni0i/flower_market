@@ -137,11 +137,15 @@ void main() {
     await tap(tester, find.text('완성'));
     await tap(tester, find.text('꽃집에 맡기기'));
     await tap(tester, find.widgetWithText(ChoiceChip, '서울'));
-    await tester.scrollUntilVisible(find.textContaining('버터플라워'), 100);
+    await tester.scrollUntilVisible(
+      find.textContaining('버터플라워'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tap(tester, find.textContaining('버터플라워'));
     final submit = find.byType(FilledButton);
     expect(tester.widget<FilledButton>(submit).onPressed, isNull);
-    await tap(tester, find.text('12월 24일 (목)'));
+    await tap(tester, find.bySemanticsLabel('12월 24일 (목)'));
     await tap(tester, find.text('오후 3시'));
     await tester.scrollUntilVisible(
       find.byType(CheckboxListTile),
@@ -179,6 +183,34 @@ void main() {
     await tap(tester, find.byTooltip('별 4개'));
     await tap(tester, find.text('남기기'));
     expect(market.order(id)!.review!.stars, 4);
+  });
+
+  testWidgets('좋아요한 꽃다발이 내 정보에 모이고 눌러서 연다', (tester) async {
+    await market.toggleLike(
+      market.posts.firstWhere((p) => p.title == '새벽 두 시').id,
+    );
+    await pumpApp(tester);
+    await tap(tester, find.text('내 정보'));
+    await tap(tester, find.text('새벽 두 시'));
+    expect(find.text('9송이로 만들었어요'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('9송이로 만들었어요'), findsNothing);
+    expect(find.text('내가 올린 꽃다발'), findsOneWidget);
+  });
+
+  testWidgets('사장님이 할인을 끝내고 꽃을 목록에서 내린다', (tester) async {
+    final shop = market.shops.first;
+    expect(shop.deals, contains('gerbera'));
+    await tester.pumpWidget(MaterialApp(home: OwnerScreen(market: market)));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('재고'));
+    await tap(tester, find.byTooltip('거베라 할인, 내리기'));
+    await tap(tester, find.text('할인 끝내기'));
+    expect(market.shop(shop.id).deals, isNot(contains('gerbera')));
+    await tap(tester, find.byTooltip('거베라 할인, 내리기'));
+    await tap(tester, find.text('목록에서 내리기'));
+    expect(market.shop(shop.id).stems, isNot(contains('gerbera')));
   });
 
   testWidgets('사장님이 재고와 휴무를 바꾼다', (tester) async {

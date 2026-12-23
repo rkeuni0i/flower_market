@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'bouquet.dart';
 import 'catalog.dart';
 
+/// 웹앱 주소. 선물 링크와 개인정보처리방침이 여기에 있다.
+const webApp = 'https://rkeuni0i.github.io/flower_market/';
+final privacyPage = Uri.parse('${webApp}privacy.html');
+
 /// 받는 사람에게 보내는 꽃다발과 메시지. 서버 없이 링크 안에 모두 담는다.
 class Gift {
   const Gift({
@@ -18,7 +22,7 @@ class Gift {
   final String from;
   final String message;
 
-  static const _site = 'https://rkeuni0i.github.io/flower_market/';
+  static const _site = webApp;
   static const route = '/gift/';
 
   String get link => '$_site#$route${encode()}';

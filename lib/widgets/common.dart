@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/bouquet.dart';
+import '../models/catalog.dart';
 import '../models/market.dart';
 import '../theme.dart';
 import 'bouquet_picture.dart';
+import 'material_tray.dart';
 
 const _faint = Color(0xFF6E6E6E);
 
@@ -29,7 +31,7 @@ const noteStyle = TextStyle(fontSize: 13, height: 1.45, color: _faint);
 
 /// 포장지 색을 배경으로 한 꽃다발 그림.
 class BouquetTile extends StatefulWidget {
-  const BouquetTile({super.key, required this.bouquet, this.radius = 24});
+  const BouquetTile({super.key, required this.bouquet, this.radius = 6});
 
   final Json bouquet;
   final double radius;
@@ -72,6 +74,7 @@ class Choices<T> extends StatelessWidget {
     required this.onSelected,
     this.scroll = false,
     this.enabled,
+    this.inset = 16,
   });
 
   final List<T> values;
@@ -82,6 +85,9 @@ class Choices<T> extends StatelessWidget {
   /// 한 줄로 두고 옆으로 민다.
   final bool scroll;
   final bool Function(T)? enabled;
+
+  /// 옆으로 밀 때 양 끝에 두는 여백.
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +102,7 @@ class Choices<T> extends StatelessWidget {
     if (!scroll) return Wrap(spacing: 8, children: chips);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.symmetric(horizontal: inset),
       child: Row(
         children: [
           for (final c in chips)
@@ -335,5 +341,176 @@ class PopTag extends StatelessWidget {
         color: pop,
       ),
     ),
+  );
+}
+
+/// 꽃다발 사진이 위쪽 끝까지 차고, 내리면 제목만 남는 화면.
+class PhotoPage extends StatelessWidget {
+  const PhotoPage({
+    super.key,
+    required this.bouquet,
+    required this.title,
+    required this.children,
+    this.actions = const [],
+    this.bottom,
+  });
+
+  final Json bouquet;
+  final String title;
+  final List<Widget> children;
+  final List<Widget> actions;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final height = (size.width * 1.05).clamp(280.0, size.height * 0.52);
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: height,
+            automaticallyImplyLeading: false,
+            leading: Navigator.canPop(context)
+                ? const Center(
+                    child: _OnPhoto(child: BackButton(color: ink)),
+                  )
+                : null,
+            actions: [
+              for (final a in actions)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _OnPhoto(child: a),
+                ),
+            ],
+            // 사진이 보이는 동안에는 아래 큰 제목이 있으므로 비워 둔다.
+            title: Builder(
+              builder: (context) {
+                final bar = context
+                    .dependOnInheritedWidgetOfExactType<
+                      FlexibleSpaceBarSettings
+                    >()!;
+                return bar.currentExtent > bar.minExtent + 1
+                    ? const SizedBox()
+                    : Text(title);
+              },
+            ),
+            flexibleSpace: FlexibleSpaceBar(
+              background: ColoredBox(
+                color: bouquetOf(bouquet).wrap.scene,
+                child: Padding(
+                  padding: EdgeInsets.only(top: top),
+                  child: BouquetTile(bouquet: bouquet, radius: 0),
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+            sliver: SliverList.list(children: children),
+          ),
+        ],
+      ),
+      bottomNavigationBar: bottom,
+    );
+  }
+}
+
+/// 사진 위에서도 보이게 흰 원을 깐 버튼.
+class _OnPhoto extends StatelessWidget {
+  const _OnPhoto({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xE6FFFFFF),
+    shape: const CircleBorder(),
+    clipBehavior: Clip.antiAlias,
+    child: SizedBox.square(dimension: 44, child: child),
+  );
+}
+
+/// 꽃 사진을 옆으로 늘어놓는다.
+class FlowerStrip extends StatelessWidget {
+  const FlowerStrip({super.key, required this.items});
+
+  /// tag는 사진 위의 표시, soldOut이면 흐리게 가린다.
+  final List<({Flower flower, String note, String? tag, bool soldOut})> items;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final i in items)
+          Container(
+            width: 92,
+            margin: const EdgeInsets.only(right: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    Container(
+                      width: 92,
+                      height: 104,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: mist,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: i.soldOut
+                          ? SoldOut(child: FlowerPhoto(i.flower))
+                          : FlowerPhoto(i.flower),
+                    ),
+                    if (i.tag case final tag?)
+                      Positioned(left: 6, top: 6, child: PopTag(tag)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  i.flower.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: strongStyle.copyWith(fontSize: 13),
+                ),
+                Text(i.note, style: noteStyle),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// 꽃다발에 들어간 꽃과 포장.
+class BouquetContents extends StatelessWidget {
+  const BouquetContents({super.key, required this.bouquet});
+
+  final Bouquet bouquet;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      FlowerStrip(
+        items: [
+          for (final f in flowers)
+            if (bouquet.countOf(f) case final n when n > 0)
+              (flower: f, note: '$n송이', tag: null, soldOut: false),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Text(
+        '${bouquet.wrap.name} 포장지, ${bouquet.ribbon.name} 리본, '
+        '${bouquet.size.label} 크기',
+        style: noteStyle,
+      ),
+    ],
   );
 }

@@ -84,7 +84,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
       return [
         if (some.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+            padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
             child: Text('$title ${some.length}', style: headingStyle),
           ),
         for (final o in some)
@@ -135,7 +135,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
             guardSave(context, _market.updateShop(shop.copyWith(stockAt: now))),
         child: const Text('바뀐 것 없어요'),
       ),
-      const _Section('꽃', '남은 송이 수를 적어 주세요. 0송이면 손님에게 품절로 보여요.'),
+      const _Section('꽃', '숫자를 누르면 직접 적을 수 있어요. 0송이면 손님에게 품절로 보여요.'),
       for (final f in flowers)
         if (shop.stems[f.id] case final left?) _stemRow(shop, f, left),
       _addButton('꽃 올리기', [
@@ -173,92 +173,95 @@ class _OwnerScreenState extends State<OwnerScreen> {
     ]);
   }
 
-  Widget _stemRow(Shop shop, Flower f, int left) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Panel(
-      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-      child: Column(
+  Widget _stemRow(Shop shop, Flower f, int left) {
+    final deal = shop.deals.contains(f.id);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFEDEDED))),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              SizedBox.square(
-                dimension: 52,
-                child: ClipOval(
-                  child: left == 0
-                      ? Opacity(opacity: 0.4, child: FlowerPhoto(f))
-                      : FlowerPhoto(f),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(f.name, style: strongStyle),
-                    Text(formatWon(shop.priceOf(f)), style: noteStyle),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: '${f.name} 한 송이 빼기',
-                onPressed: left == 0
-                    ? null
-                    : () => guardSave(
-                        context,
-                        _market.setStems(shop, f, left - 1),
-                      ),
-                icon: const Icon(Icons.remove),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(52, 48),
-                  padding: EdgeInsets.zero,
-                ),
-                onPressed: () => _typeCount(shop, f, left),
-                child: Text(
-                  left == 0 ? '품절' : '$left',
-                  semanticsLabel: '${f.name} $left송이, 눌러서 직접 적기',
-                ),
-              ),
-              IconButton(
-                tooltip: '${f.name} 한 송이 더하기',
-                onPressed: () =>
-                    guardSave(context, _market.setStems(shop, f, left + 1)),
-                icon: const Icon(Icons.add),
-              ),
-            ],
+          Container(
+            width: 56,
+            height: 60,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: mist,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Opacity(
+              opacity: left == 0 ? 0.35 : 1,
+              child: FlowerPhoto(f),
+            ),
           ),
-          Row(
-            children: [
-              const SizedBox(width: 6),
-              FilterChip(
-                label: const Text('오늘 ${Shop.dealPercent}% 할인'),
-                selected: shop.deals.contains(f.id),
-                onSelected: left == 0
-                    ? null
-                    : (on) => guardSave(
-                        context,
-                        _market.updateShop(
-                          shop.copyWith(
-                            deals: on
-                                ? {...shop.deals, f.id}
-                                : ({...shop.deals}..remove(f.id)),
-                          ),
-                        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(f.name, style: strongStyle),
+                Text(formatWon(shop.priceOf(f)), style: noteStyle),
+                if (deal) const PopTag('오늘 ${Shop.dealPercent}%'),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: '${f.name} 한 송이 빼기',
+            onPressed: left == 0
+                ? null
+                : () => guardSave(context, _market.setStems(shop, f, left - 1)),
+            icon: const Icon(Icons.remove),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44, 48),
+              padding: EdgeInsets.zero,
+            ),
+            onPressed: () => _typeCount(shop, f, left),
+            child: Text(
+              left == 0 ? '품절' : '$left',
+              semanticsLabel: '${f.name} $left송이, 눌러서 직접 적기',
+            ),
+          ),
+          IconButton(
+            tooltip: '${f.name} 한 송이 더하기',
+            onPressed: () =>
+                guardSave(context, _market.setStems(shop, f, left + 1)),
+            icon: const Icon(Icons.add),
+          ),
+          MenuAnchor(
+            menuChildren: [
+              if (left > 0 || deal)
+                MenuItemButton(
+                  onPressed: () => guardSave(
+                    context,
+                    _market.updateShop(
+                      shop.copyWith(
+                        deals: deal
+                            ? ({...shop.deals}..remove(f.id))
+                            : {...shop.deals, f.id},
                       ),
-              ),
-              const Spacer(),
-              TextButton(
+                    ),
+                  ),
+                  child: Text(deal ? '할인 끝내기' : '오늘 ${Shop.dealPercent}% 할인하기'),
+                ),
+              MenuItemButton(
                 onPressed: () =>
                     guardSave(context, _market.setStems(shop, f, null)),
-                child: const Text('내리기'),
+                child: const Text('목록에서 내리기'),
               ),
             ],
+            builder: (_, menu, _) => IconButton(
+              tooltip: '${f.name} 할인, 내리기',
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              icon: const Icon(Icons.more_vert, size: 20),
+            ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> _typeCount(Shop shop, Flower f, int left) async {
     final count = await showDialog<int>(
@@ -317,7 +320,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                       _market.setMaterial(shop, item.key, !available),
                     ),
                     child: Material(
-                      color: Colors.white,
+                      color: mist,
                       borderRadius: BorderRadius.circular(6),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -662,7 +665,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+    padding: const EdgeInsets.fromLTRB(0, 28, 0, 10),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

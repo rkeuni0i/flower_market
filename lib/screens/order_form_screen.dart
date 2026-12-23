@@ -5,6 +5,7 @@ import '../models/bouquet.dart';
 import '../models/flower_info.dart';
 import '../models/gift.dart';
 import '../models/market.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import 'publish_screen.dart';
 
@@ -96,6 +97,8 @@ class _ShopPickScreenState extends State<ShopPickScreen> {
             ),
             const SizedBox(height: 10),
             Choices<String?>(
+              scroll: true,
+              inset: 0,
               values: [
                 null,
                 ...{...widget.market.shops.map(_cityOf)},
@@ -115,35 +118,48 @@ class _ShopPickScreenState extends State<ShopPickScreen> {
                           orderId: null,
                           editShopId: shop.id,
                         )),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${shop.name}, ${shop.area}',
-                              style: strongStyle,
+                      SizedBox(
+                        width: 72,
+                        height: 88,
+                        child: BouquetTile(bouquet: shop.signature),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(shop.name, style: strongStyle),
+                                ),
+                                const SizedBox(width: 8),
+                                if (fit.possible)
+                                  Text(
+                                    formatWon(
+                                      shop.quote(widget.bouquet, fit: fit),
+                                    ),
+                                    style: strongStyle,
+                                  ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (fit.possible)
+                            Text(shop.area, style: noteStyle),
+                            const SizedBox(height: 6),
+                            Text(_fitText(fit), style: noteStyle),
                             Text(
-                              formatWon(shop.quote(widget.bouquet, fit: fit)),
-                              style: strongStyle,
+                              shop.stockIsOld(now)
+                                  ? '재고를 ${formatAgo(shop.stockAt, now)}에 적어서 다시 확인이 필요해요'
+                                  : '재고 ${formatAgo(shop.stockAt, now)} 확인',
+                              style: noteStyle,
                             ),
-                        ],
+                            if (!fit.possible)
+                              const Text('이 꽃집 재료에 맞춰 고치기', style: strongStyle),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(_fitText(fit), style: noteStyle),
-                      Text(
-                        shop.stockIsOld(now)
-                            ? '재고를 ${formatAgo(shop.stockAt, now)}에 적어서 다시 확인이 필요해요'
-                            : '재고 ${formatAgo(shop.stockAt, now)} 확인',
-                        style: noteStyle,
-                      ),
-                      if (!fit.possible)
-                        const Text('이 꽃집 재료에 맞춰 고치기', style: strongStyle),
                     ],
                   ),
                 ),
@@ -288,14 +304,10 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
             ),
             Text(_fitText(fit), style: noteStyle),
             const _Label('받을 날'),
-            Choices<DateTime>(
-              values: _days,
+            _DayStrip(
+              days: _days,
               selected: _day,
-              label: (d) => switch (_market.closedReason(shop, d)) {
-                null => formatDay(d),
-                final reason => '${formatDay(d)} $reason',
-              },
-              enabled: (d) => _market.closedReason(shop, d) == null,
+              closed: (d) => _market.closedReason(shop, d),
               onSelected: (d) => setState(() => _day = d),
             ),
             if (late.isNotEmpty)
@@ -350,6 +362,85 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
         ),
       );
     },
+  );
+}
+
+/// 옆으로 밀어 고르는 날짜.
+class _DayStrip extends StatelessWidget {
+  const _DayStrip({
+    required this.days,
+    required this.selected,
+    required this.closed,
+    required this.onSelected,
+  });
+
+  final List<DateTime> days;
+  final DateTime? selected;
+  final String? Function(DateTime) closed;
+  final ValueChanged<DateTime> onSelected;
+
+  Widget _day(DateTime d) {
+    final reason = closed(d);
+    final on = d == selected;
+    final color = on
+        ? pop
+        : reason != null
+        ? const Color(0xFF757575)
+        : ink;
+    final tap = reason == null ? () => onSelected(d) : null;
+    return Semantics(
+      button: true,
+      selected: on,
+      enabled: reason == null,
+      label: [formatDay(d), ?reason].join(' '),
+      excludeSemantics: true,
+      onTap: tap,
+      child: Material(
+        color: on ? ink : mist,
+        borderRadius: BorderRadius.circular(6),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: tap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 58),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Column(
+              children: [
+                Text(
+                  reason ?? weekdayName(d.weekday),
+                  style: noteStyle.copyWith(color: color),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  // 달이 바뀌는 날에는 달도 적는다.
+                  d == days.first || d.day == 1
+                      ? '${d.month}/${d.day}'
+                      : '${d.day}',
+                  style: headingStyle.copyWith(
+                    color: color,
+                    decoration: reason == null
+                        ? null
+                        : TextDecoration.lineThrough,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      children: [
+        for (final d in days)
+          Padding(padding: const EdgeInsets.only(right: 8), child: _day(d)),
+      ],
+    ),
   );
 }
 

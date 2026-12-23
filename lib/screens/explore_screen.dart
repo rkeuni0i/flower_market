@@ -104,7 +104,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 14, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                   child: Row(
                     children: [
                       const Expanded(child: Text('둘러보기', style: titleStyle)),
@@ -352,7 +352,7 @@ class _PostCard extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(6, 8, 6, 20),
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

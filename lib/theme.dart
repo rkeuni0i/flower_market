@@ -124,14 +124,14 @@ ThemeData buildTheme() {
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: mist,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      border: OutlineInputBorder(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      border: UnderlineInputBorder(
         borderRadius: BorderRadius.circular(6),
         borderSide: BorderSide.none,
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: ink, width: 1.5),
+      focusedBorder: const UnderlineInputBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
+        borderSide: BorderSide(color: ink, width: 1.5),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
