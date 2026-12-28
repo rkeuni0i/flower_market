@@ -168,6 +168,10 @@ String foliageKey(Flower f) => 'f:${f.id}';
 String wrapKey(WrapStyle w) => 'w:${w.id}';
 String ribbonKey(RibbonStyle r) => 'r:${r.id}';
 
+/// 가격표에서 꽃과 제작비를 가리키는 이름. 나머지는 위의 이름을 그대로 쓴다.
+String flowerKey(Flower f) => 'f:${f.id}';
+String laborKey(BouquetSize s) => 's:${s.name}';
+
 @immutable
 class Shop {
   const Shop({
@@ -181,6 +185,7 @@ class Shop {
     required this.stems,
     required this.materials,
     this.rate = 100,
+    this.prices = const {},
     this.deals = const {},
     required this.stockAt,
     this.dailyLimit = 5,
@@ -198,6 +203,8 @@ class Shop {
     stems: (j['stems']! as Json).cast<String, int>(),
     materials: (j['materials']! as Json).cast<String, bool>(),
     rate: j['rate']! as int,
+    // 가격을 적기 전에 저장한 데이터에는 없다.
+    prices: (j['prices'] as Json? ?? const {}).cast<String, int>(),
     deals: {...(j['deals']! as List).cast<String>()},
     stockAt: DateTime.fromMillisecondsSinceEpoch(j['stockAt']! as int),
     dailyLimit: j['dailyLimit']! as int,
@@ -220,8 +227,11 @@ class Shop {
   /// 파는 소재, 포장지, 리본. 다 떨어졌으면 false이고, 팔지 않으면 없다.
   final Map<String, bool> materials;
 
-  /// 앱의 예상 가격에 대한 이 꽃집 가격의 비율(%).
+  /// 가격을 정하지 않은 것에 쓰는, 앱의 예시 가격에 대한 비율(%).
   final int rate;
+
+  /// 꽃집이 직접 정한 가격(원).
+  final Map<String, int> prices;
 
   /// 오늘 20% 싸게 파는 꽃.
   final Set<String> deals;
@@ -249,15 +259,27 @@ class Shop {
   /// 하루 넘게 갱신하지 않은 재고는 믿기 어렵다.
   bool stockIsOld(DateTime now) => now.difference(stockAt).inHours >= 24;
 
-  int priceOf(Flower f) {
-    final base = f.price * rate / 100;
-    final price = deals.contains(f.id)
-        ? base * (100 - dealPercent) / 100
-        : base;
-    return (price / 100).round() * 100;
-  }
+  /// 꽃집이 정한 값. 정하지 않았으면 예시 가격이다.
+  int _set(String key, int sample) =>
+      prices[key] ?? (sample * rate / 10000).round() * 100;
 
-  int priced(int won) => (won * rate / 10000).round() * 100;
+  /// 할인하기 전 한 송이 값.
+  int listPriceOf(Flower f) => _set(flowerKey(f), f.price);
+
+  int priceOf(Flower f) => deals.contains(f.id)
+      ? (listPriceOf(f) * (100 - dealPercent) / 10000).round() * 100
+      : listPriceOf(f);
+  int wrapPrice(WrapStyle w) => _set(wrapKey(w), w.price);
+  int ribbonPrice(RibbonStyle r) => _set(ribbonKey(r), r.price);
+  int laborPrice(BouquetSize s) => _set(laborKey(s), s.laborPrice);
+
+  /// 이 꽃다발에 드는 것을 모두 꽃집이 정한 가격으로 계산할 수 있는지.
+  bool hasOwnPrices(Bouquet b) => [
+    wrapKey(b.wrap),
+    ribbonKey(b.ribbon),
+    laborKey(b.size),
+    for (final s in b.stems) flowerKey(s.flower),
+  ].every(prices.containsKey);
 
   /// 대체된 꽃은 원래 꽃과 대신 쓸 꽃 중 싼 값으로 계산한다.
   int quote(Bouquet b, {Fit? fit}) {
@@ -269,9 +291,9 @@ class Shop {
           final other = priceOf(swap);
           return sum + (own < other ? own : other);
         }) +
-        priced(b.wrap.price) +
-        priced(b.ribbon.price) +
-        priced(b.size.laborPrice);
+        wrapPrice(b.wrap) +
+        ribbonPrice(b.ribbon) +
+        laborPrice(b.size);
   }
 
   Fit fit(Bouquet b, Substitution rule) {
@@ -311,6 +333,7 @@ class Shop {
   Shop copyWith({
     Map<String, int>? stems,
     Map<String, bool>? materials,
+    Map<String, int>? prices,
     Set<String>? deals,
     DateTime? stockAt,
     int? dailyLimit,
@@ -326,6 +349,7 @@ class Shop {
     stems: stems ?? this.stems,
     materials: materials ?? this.materials,
     rate: rate,
+    prices: prices ?? this.prices,
     deals: deals ?? this.deals,
     stockAt: stockAt ?? this.stockAt,
     dailyLimit: dailyLimit ?? this.dailyLimit,
@@ -343,6 +367,7 @@ class Shop {
     'stems': stems,
     'materials': materials,
     'rate': rate,
+    'prices': prices,
     'deals': [...deals],
     'stockAt': stockAt.millisecondsSinceEpoch,
     'dailyLimit': dailyLimit,

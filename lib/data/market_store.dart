@@ -271,6 +271,11 @@ class MarketStore extends ChangeNotifier {
     );
   }
 
+  /// 가격을 정한다. 이미 받은 주문의 가격은 바뀌지 않는다.
+  Future<bool> setPrice(Shop shop, String key, int won) => updateShop(
+    shop.copyWith(prices: {...shop.prices, key: won.clamp(0, 999999)}),
+  );
+
   /// 소재, 포장지, 리본이 있는지 적는다. null이면 목록에서 내린다.
   Future<bool> setMaterial(Shop shop, String key, bool? available) {
     final materials = {...shop.materials};

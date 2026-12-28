@@ -218,7 +218,10 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: SectionTitle('$month월에 예쁜 꽃', eyebrow: '한 송이부터 시작해 보세요'),
+            child: SectionTitle(
+              '$month월에 예쁜 꽃',
+              eyebrow: '한 송이부터 시작해 보세요. 가격은 예시예요',
+            ),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -352,7 +355,7 @@ class _BouquetCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text('${bouquet.stems.length}송이', style: noteStyle),
+                Text('${bouquet.stems.length}송이, 예시 가격', style: noteStyle),
               ],
             ),
           ),

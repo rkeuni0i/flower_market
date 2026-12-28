@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flower_market/data/design_store.dart';
 import 'package:flower_market/data/market_store.dart';
 import 'package:flower_market/main.dart';
+import 'package:flower_market/models/bouquet.dart';
 import 'package:flower_market/models/catalog.dart';
 import 'package:flower_market/models/gift.dart';
 import 'package:flower_market/models/market.dart';
 import 'package:flower_market/models/samples.dart';
 import 'package:flower_market/screens/composer_screen.dart';
 import 'package:flower_market/screens/gift_screen.dart';
+import 'package:flower_market/screens/order_sheet_screen.dart';
 import 'package:flower_market/screens/owner_screen.dart';
 import 'package:flower_market/screens/shops_screen.dart';
 import 'package:flower_market/widgets/map_link.dart';
@@ -213,6 +215,42 @@ void main() {
     expect(market.shop(shop.id).stems, isNot(contains('gerbera')));
   });
 
+  testWidgets('사장님이 정한 가격으로 주문서가 바뀐다', (tester) async {
+    final shop = market.shops.first;
+    await tester.pumpWidget(MaterialApp(home: OwnerScreen(market: market)));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('가격'));
+    await tap(tester, find.bySemanticsLabel(RegExp('^칼라 예시 .*바꾸기')));
+    await tester.enterText(find.byType(TextField), '1만2345');
+    await tap(tester, find.text('저장'));
+    expect(find.bySemanticsLabel('칼라 12,345원, 눌러서 바꾸기'), findsOneWidget);
+    expect(market.shop(shop.id).prices, {'f:calla': 12345});
+
+    final calla = flowers.firstWhere((f) => f.id == 'calla');
+    final bouquet = Bouquet()
+      ..add(calla)
+      ..add(calla);
+    expect(market.shop(shop.id).hasOwnPrices(bouquet), isFalse);
+    for (final key in [
+      wrapKey(bouquet.wrap),
+      ribbonKey(bouquet.ribbon),
+      laborKey(bouquet.size),
+    ]) {
+      await market.setPrice(market.shop(shop.id), key, 5000);
+    }
+    final now = market.shop(shop.id);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OrderSheetScreen(bouquet: bouquet, shop: now),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('24,690원'), findsOneWidget);
+    expect(find.text('39,690원'), findsOneWidget);
+    expect(find.text('온실 뒤편 가격, 총 2송이'), findsOneWidget);
+    expect(find.textContaining('예시 가격'), findsNothing);
+  });
+
   testWidgets('사장님이 재고와 휴무를 바꾼다', (tester) async {
     await pumpApp(tester);
     await tap(tester, find.text('내 정보'));
@@ -254,7 +292,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await tap(tester, find.bySemanticsLabel('거베라 추가'));
     }
-    expect(find.text('2/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('2/12송이, 예시 가격'), findsOneWidget);
     expect(find.text('0송이 남음'), findsOneWidget);
     // 팔지 않는 꽃은 아예 보이지 않는다.
     expect(find.bySemanticsLabel(RegExp('^금잔화')), findsNothing);
@@ -386,7 +424,7 @@ void main() {
     expect(find.text('엄마에게'), findsOneWidget);
     expect(find.text('생신 축하해요'), findsOneWidget);
     await tap(tester, find.text('나도 꽃다발 만들기'));
-    expect(find.text('9/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('9/12송이, 예시 가격'), findsOneWidget);
   });
 
   testWidgets('망가진 선물 링크는 안내한다', (tester) async {

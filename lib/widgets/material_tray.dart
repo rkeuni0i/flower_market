@@ -47,8 +47,6 @@ class _MaterialTrayState extends State<MaterialTray> {
   SceneColors get _colors => widget.colors;
   Shop? get _shop => widget.shop;
 
-  String _price(int won) => formatWon(_shop?.priced(won) ?? won);
-
   /// 파는 것만 남기고, 다 떨어진 것은 뒤로 보낸다.
   List<T> _carried<T>(Iterable<T> items, String Function(T) key) {
     final shop = _shop;
@@ -146,7 +144,7 @@ class _MaterialTrayState extends State<MaterialTray> {
         width: 104,
         colors: _colors,
         name: w.name,
-        price: _price(w.price),
+        price: formatWon(_shop?.wrapPrice(w) ?? w.price),
         soldOut: !(_shop?.has(wrapKey(w)) ?? true),
         semantics: '${w.name} 포장지',
         selected: _bouquet.wrap.id == w.id,
@@ -162,7 +160,7 @@ class _MaterialTrayState extends State<MaterialTray> {
         width: 104,
         colors: _colors,
         name: r.name,
-        price: _price(r.price),
+        price: formatWon(_shop?.ribbonPrice(r) ?? r.price),
         soldOut: !(_shop?.has(ribbonKey(r)) ?? true),
         semantics: '${r.name} 리본',
         selected: _bouquet.ribbon.id == r.id,

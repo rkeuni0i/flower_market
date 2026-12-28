@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/bouquet.dart';
+import '../models/gift.dart';
+import '../models/market.dart';
 import 'bouquet_picture.dart';
 
 /// 이미지로 만들어 꽃집에 보내는 주문서.
@@ -8,6 +10,7 @@ class OrderSheet extends StatelessWidget {
   const OrderSheet({
     super.key,
     required this.bouquet,
+    this.shop,
     this.date = '',
     this.note = '',
     this.substitution = '',
@@ -17,6 +20,7 @@ class OrderSheet extends StatelessWidget {
   static const width = 360.0;
 
   final Bouquet bouquet;
+  final Shop? shop;
   final String date;
   final String note;
 
@@ -27,6 +31,7 @@ class OrderSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
+    final own = shop?.hasOwnPrices(bouquet) ?? false;
     Widget row(String label, String value, {TextStyle? style}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -78,22 +83,40 @@ class OrderSheet extends StatelessWidget {
             if (substitution.isNotEmpty) field('꽃이 없으면', substitution),
             if (date.isNotEmpty || note.isNotEmpty || substitution.isNotEmpty)
               const Divider(),
-            for (final line in bouquet.flowerLines)
-              row('${line.name} ${line.count}송이', formatWon(line.price)),
-            row('포장지, ${bouquet.wrap.name}', formatWon(bouquet.wrap.price)),
-            row('리본, ${bouquet.ribbon.name}', formatWon(bouquet.ribbon.price)),
+            for (final f in kindsIn(bouquet))
+              row(
+                '${f.name} ${bouquet.countOf(f)}송이',
+                formatWon(bouquet.countOf(f) * (shop?.priceOf(f) ?? f.price)),
+              ),
+            row(
+              '포장지, ${bouquet.wrap.name}',
+              formatWon(shop?.wrapPrice(bouquet.wrap) ?? bouquet.wrap.price),
+            ),
+            row(
+              '리본, ${bouquet.ribbon.name}',
+              formatWon(
+                shop?.ribbonPrice(bouquet.ribbon) ?? bouquet.ribbon.price,
+              ),
+            ),
             row(
               '제작비, ${bouquet.size.label} 크기',
-              formatWon(bouquet.size.laborPrice),
+              formatWon(
+                shop?.laborPrice(bouquet.size) ?? bouquet.size.laborPrice,
+              ),
             ),
             const Divider(),
             row(
-              '예상 가격, 총 ${bouquet.stems.length}송이',
-              formatWon(bouquet.totalPrice),
+              '${own ? shop!.name : '예시'} 가격, 총 ${bouquet.stems.length}송이',
+              formatWon(shop?.quote(bouquet) ?? bouquet.totalPrice),
               style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            Text('실제 가격은 꽃집과 계절에 따라 달라요.', style: text.bodySmall),
+            Text(
+              !own
+                  ? '이해를 돕는 예시 가격이에요. 실제 가격은 꽃집에 물어보세요.'
+                  : '꽃이 바뀌거나 계절이 달라지면 가격도 달라질 수 있어요.',
+              style: text.bodySmall,
+            ),
           ],
         ),
       ),

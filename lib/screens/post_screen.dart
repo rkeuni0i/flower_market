@@ -165,7 +165,7 @@ class _PostScreenState extends State<PostScreen> {
           ),
         ],
         bottom: BottomAction(
-          label: '이 디자인으로 만들기 (${formatWon(bouquet.totalPrice)})',
+          label: '이 디자인으로 만들기 (예시 ${formatWon(bouquet.totalPrice)})',
           onPressed: () => _use(post),
         ),
         children: [

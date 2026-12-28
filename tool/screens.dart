@@ -236,7 +236,10 @@ void main() {
       shopId: 'shop-1',
       bouquet: buildSample(samples[1]),
     ),
-    'owner' || 'owner_stock' || 'owner_demand' => OwnerScreen(market: market),
+    'owner' ||
+    'owner_stock' ||
+    'owner_price' ||
+    'owner_demand' => OwnerScreen(market: market),
     'owner_order' => OwnerOrderScreen(market: market, orderId: 'sample-o1'),
     'gift' => GiftScreen(
       gift: Gift(
@@ -250,13 +253,22 @@ void main() {
   };
   for (final name in [
     'explore', 'post', 'publish', 'recommend', 'shops', 'shop', //
-    'shop_pick', 'order_form', 'owner', 'owner_stock', 'owner_demand',
+    'shop_pick',
+    'order_form',
+    'owner',
+    'owner_stock',
+    'owner_price',
+    'owner_demand',
     'owner_order', 'gift', 'profile',
   ]) {
     testWidgets(name, (t) async {
       await store.save(Design.create('엄마 생신', buildSample(samples[0])));
       await store.save(Design.create('프러포즈', buildSample(samples[2])));
-      final tab = {'owner_stock': '재고', 'owner_demand': '수요'}[name];
+      final tab = {
+        'owner_stock': '재고',
+        'owner_price': '가격',
+        'owner_demand': '수요',
+      }[name];
       await _shoot(
         t,
         name,

@@ -24,10 +24,14 @@ class OrderSheetScreen extends StatefulWidget {
   const OrderSheetScreen({
     super.key,
     required this.bouquet,
+    this.shop,
     this.share = _shareImage,
   });
 
   final Bouquet bouquet;
+
+  /// 이 꽃집 재료로 만들었으면 그 꽃집의 가격을 적는다.
+  final Shop? shop;
   final Future<void> Function(Uint8List png) share;
 
   @override
@@ -140,6 +144,7 @@ class _OrderSheetScreenState extends State<OrderSheetScreen> {
                       listenable: Listenable.merge([_date, _note]),
                       builder: (context, _) => OrderSheet(
                         bouquet: widget.bouquet,
+                        shop: widget.shop,
                         date: _date.text.trim(),
                         note: _note.text.trim(),
                         substitution: _rule.label,

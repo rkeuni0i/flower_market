@@ -77,7 +77,7 @@ void main() {
     await tap(tester, find.text('닫기'));
     expect(find.text('작업대', skipOffstage: false), findsOneWidget);
     await tap(tester, find.text('엄마 생신'));
-    expect(find.text('2/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('2/12송이, 예시 가격'), findsOneWidget);
   });
 
   testWidgets('저장 안내가 떠 있어도 바로 주문서를 만들 수 있다', (tester) async {
@@ -95,7 +95,7 @@ void main() {
     await tap(tester, find.bySemanticsLabel('거베라 추가'));
     await tap(tester, find.text('닫기'));
     await tap(tester, find.text('계속 만들기'));
-    expect(find.text('1/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('1/12송이, 예시 가격'), findsOneWidget);
 
     // 시스템 뒤로 가기도 똑같이 묻는다.
     await tester.binding.handlePopRoute();
@@ -108,7 +108,7 @@ void main() {
   testWidgets('예시를 보기만 했다면 묻지 않고 닫는다', (tester) async {
     await pumpApp(tester);
     await tap(tester, find.text('바람결'));
-    expect(find.text('9/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('9/12송이, 예시 가격'), findsOneWidget);
     await tap(tester, find.text('닫기'));
     expect(find.text('작업대', skipOffstage: false), findsOneWidget);
   });
@@ -159,7 +159,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
     await pumpApp(tester);
-    expect(find.text('1/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('1/12송이, 예시 가격'), findsOneWidget);
   });
 
   testWidgets('편집하다가 갑자기 꺼져도 만들던 꽃다발이 남는다', (tester) async {
@@ -167,7 +167,7 @@ void main() {
     await tap(tester, find.bySemanticsLabel('거베라 추가'));
     await tester.pump(const Duration(seconds: 1));
     await pumpApp(tester);
-    expect(find.text('1/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('1/12송이, 예시 가격'), findsOneWidget);
   });
 
   testWidgets('주문서를 1080px 너비 PNG로 공유한다', (tester) async {

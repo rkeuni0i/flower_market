@@ -35,18 +35,18 @@ void main() {
 
   testWidgets('꽃을 추가하고 골라서 뺄 수 있다', (tester) async {
     await pumpApp(tester);
-    expect(find.text('0/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('0/12송이, 예시 가격'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('거베라 추가'));
     await tester.pumpAndSettle();
-    expect(find.text('1/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('1/12송이, 예시 가격'), findsOneWidget);
     expect(find.text('22,000원'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('거베라'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('이 꽃 빼기'));
     await tester.pumpAndSettle();
-    expect(find.text('0/12송이, 예상 가격'), findsOneWidget);
+    expect(find.text('0/12송이, 예시 가격'), findsOneWidget);
   });
 
   testWidgets('꽃을 끌면 위치가 바뀐다', (tester) async {

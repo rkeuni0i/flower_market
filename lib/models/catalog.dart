@@ -17,7 +17,7 @@ class Flower {
   final String id;
   final String name;
 
-  /// 한 송이 예상 가격(원). 실제 시세가 아닌 임시 값이다.
+  /// 한 송이 예시 가격(원). 실제 시세가 아니며, 꽃집이 정한 가격이 있으면 그것을 쓴다.
   final int price;
 
   /// 그림 너비에 대한 꽃송이 너비의 비율.

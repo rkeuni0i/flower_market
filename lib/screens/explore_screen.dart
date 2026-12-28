@@ -363,7 +363,7 @@ class _PostCard extends StatelessWidget {
                 style: strongStyle,
               ),
               Text(
-                '${post.author}, ${formatWon(bouquetOf(post.bouquet).totalPrice)}',
+                '${post.author}, 예시 ${formatWon(bouquetOf(post.bouquet).totalPrice)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: noteStyle,

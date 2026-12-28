@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/market_store.dart';
@@ -30,7 +30,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 4,
+    length: 5,
     child: ListenableBuilder(
       listenable: _market,
       builder: (context, _) {
@@ -54,6 +54,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
               tabs: [
                 Tab(text: '주문'),
                 Tab(text: '재고'),
+                Tab(text: '가격'),
                 Tab(text: '수요'),
                 Tab(text: '설정'),
               ],
@@ -63,6 +64,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
             children: [
               _orders(shop),
               _stock(shop),
+              _prices(shop),
               _demand(shop),
               _settings(shop),
             ],
@@ -266,7 +268,12 @@ class _OwnerScreenState extends State<OwnerScreen> {
   Future<void> _typeCount(Shop shop, Flower f, int left) async {
     final count = await showDialog<int>(
       context: context,
-      builder: (_) => _CountDialog(name: f.name, count: left),
+      builder: (_) => _NumberDialog(
+        title: '${f.name} 몇 송이 남았나요?',
+        value: left,
+        unit: '송이',
+        maxLength: 3,
+      ),
     );
     if (count == null || !mounted) return;
     await guardSave(context, _market.setStems(shop, f, count));
@@ -365,6 +372,104 @@ class _OwnerScreenState extends State<OwnerScreen> {
           ),
     ]),
   ];
+
+  Widget _prices(Shop shop) {
+    Widget padded(double gap, String asset) =>
+        Padding(padding: EdgeInsets.all(gap), child: Image.asset(asset));
+    List<_Priced> stems(FlowerKind kind) => [
+      for (final f in flowers)
+        if (f.kind == kind && shop.carries(f))
+          (
+            key: flowerKey(f),
+            name: f.name,
+            price: shop.listPriceOf(f),
+            picture: FlowerPhoto(f),
+          ),
+    ];
+    // 파는 것만 보여 준다. 제작비는 어느 꽃집에나 있다.
+    final groups = <(String, List<_Priced>)>[
+      ('꽃 한 송이', stems(FlowerKind.flower)),
+      ('소재 한 대', stems(FlowerKind.foliage)),
+      (
+        '포장지',
+        [
+          for (final w in wrapStyles)
+            if (shop.materials.containsKey(wrapKey(w)))
+              (
+                key: wrapKey(w),
+                name: w.name,
+                price: shop.wrapPrice(w),
+                picture: padded(4, w.backAsset),
+              ),
+        ],
+      ),
+      (
+        '리본',
+        [
+          for (final r in ribbonStyles)
+            if (shop.materials.containsKey(ribbonKey(r)))
+              (
+                key: ribbonKey(r),
+                name: r.name,
+                price: shop.ribbonPrice(r),
+                picture: padded(6, r.asset),
+              ),
+        ],
+      ),
+      (
+        '제작비',
+        [
+          for (final size in BouquetSize.values)
+            (
+              key: laborKey(size),
+              name: '${size.label} (${size.maxStems}송이까지)',
+              price: shop.laborPrice(size),
+              picture: null,
+            ),
+        ],
+      ),
+    ];
+    bool sample(_Priced i) => !shop.prices.containsKey(i.key);
+    final left = groups.expand((g) => g.$2).where(sample).length;
+    return _list([
+      Text(
+        left == 0 ? '모든 가격을 정했어요' : '아직 예시 가격인 것 $left개',
+        style: headingStyle,
+      ),
+      const SizedBox(height: 4),
+      const Text(
+        '가격을 눌러 우리 가게 가격으로 바꿔 주세요. 손님에게 바로 보이고, 이미 받은 주문은 그대로예요.',
+        style: noteStyle,
+      ),
+      for (final (title, items) in groups)
+        if (items.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 28, bottom: 4),
+            child: Text(title, style: headingStyle),
+          ),
+          for (final i in items)
+            _PriceRow(
+              item: i,
+              sample: sample(i),
+              onTap: () => _typePrice(shop, i),
+            ),
+        ],
+    ]);
+  }
+
+  Future<void> _typePrice(Shop shop, _Priced item) async {
+    final price = await showDialog<int>(
+      context: context,
+      builder: (_) => _NumberDialog(
+        title: '${item.name} 가격',
+        value: item.price,
+        unit: '원',
+        maxLength: 6,
+      ),
+    );
+    if (price == null || !mounted) return;
+    await guardSave(context, _market.setPrice(shop, item.key, price));
+  }
 
   Widget _demand(Shop shop) {
     final trend = _market.trendingFlowers.take(8).toList();
@@ -676,21 +781,94 @@ class _Section extends StatelessWidget {
   );
 }
 
-class _CountDialog extends StatefulWidget {
-  const _CountDialog({required this.name, required this.count});
+/// 가격을 정할 수 있는 것 하나.
+typedef _Priced = ({String key, String name, int price, Widget? picture});
 
-  final String name;
-  final int count;
+class _PriceRow extends StatelessWidget {
+  const _PriceRow({
+    required this.item,
+    required this.sample,
+    required this.onTap,
+  });
+
+  final _Priced item;
+
+  /// 꽃집이 아직 정하지 않아 예시 가격을 보여 준다.
+  final bool sample;
+  final VoidCallback onTap;
 
   @override
-  State<_CountDialog> createState() => _CountDialogState();
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label:
+        '${item.name} ${sample ? '예시 ' : ''}${formatWon(item.price)}, 눌러서 바꾸기',
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFEDEDED))),
+        ),
+        child: Row(
+          children: [
+            if (item.picture case final picture?) ...[
+              Container(
+                width: 48,
+                height: 52,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: mist,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: picture,
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(child: Text(item.name, style: strongStyle)),
+            if (sample) ...[
+              const Text('예시', style: noteStyle),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              formatWon(item.price),
+              style: sample
+                  ? strongStyle.copyWith(color: noteStyle.color)
+                  : strongStyle,
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.edit_outlined, size: 18),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
-class _CountDialogState extends State<_CountDialog> {
-  late final _text = TextEditingController(text: '${widget.count}')
+class _NumberDialog extends StatefulWidget {
+  const _NumberDialog({
+    required this.title,
+    required this.value,
+    required this.unit,
+    required this.maxLength,
+  });
+
+  final String title;
+  final int value;
+  final String unit;
+  final int maxLength;
+
+  @override
+  State<_NumberDialog> createState() => _NumberDialogState();
+}
+
+class _NumberDialogState extends State<_NumberDialog> {
+  late final _text = TextEditingController(text: '${widget.value}')
     ..selection = TextSelection(
       baseOffset: 0,
-      extentOffset: '${widget.count}'.length,
+      extentOffset: '${widget.value}'.length,
     );
 
   @override
@@ -706,13 +884,14 @@ class _CountDialogState extends State<_CountDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('${widget.name} 몇 송이 남았나요?'),
+    title: Text(widget.title),
     content: TextField(
       controller: _text,
       autofocus: true,
-      maxLength: 3,
+      maxLength: widget.maxLength,
       keyboardType: TextInputType.number,
-      decoration: const InputDecoration(suffixText: '송이'),
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(suffixText: widget.unit),
       onSubmitted: (_) => _submit(),
     ),
     actions: [

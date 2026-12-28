@@ -1,3 +1,4 @@
+import 'package:flower_market/data/market_samples.dart';
 import 'package:flower_market/data/market_store.dart';
 import 'package:flower_market/models/bouquet.dart';
 import 'package:flower_market/models/catalog.dart';
@@ -383,5 +384,19 @@ void main() {
   test('기본 포장지는 주름 오간자다', () {
     expect(Bouquet().wrap.id, 'organza');
     expect(Bouquet().ribbon.id, 'chiffon');
+  });
+
+  test('꽃집이 정한 가격만 바뀌고, 할인은 그 가격에서 뺀다', () {
+    final base = sampleShops(DateTime(2026, 12, 23)).first;
+    final gerbera = flower('gerbera');
+    expect(base.deals, contains('gerbera'));
+    final shop = base.copyWith(prices: {'f:gerbera': 4000, 's:small': 0});
+    expect(shop.listPriceOf(gerbera), 4000);
+    expect(shop.priceOf(gerbera), 3200);
+    expect(shop.laborPrice(BouquetSize.small), 0);
+    expect(shop.wrapPrice(wrapStyles[0]), base.wrapPrice(wrapStyles[0]));
+    expect(Shop.fromJson(shop.toJson()).prices, shop.prices);
+    // 가격 기능이 생기기 전에 저장한 데이터도 열린다.
+    expect(Shop.fromJson(shop.toJson()..remove('prices')).prices, isEmpty);
   });
 }

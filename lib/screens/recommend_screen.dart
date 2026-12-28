@@ -93,7 +93,7 @@ class _RecommendScreenState extends State<RecommendScreen> {
           Text(
             results.isEmpty
                 ? '예산을 조금 올리거나 빼고 싶은 꽃을 줄여 보세요.'
-                : '예산 ${budgetLabel(written ?? _budget)} 안에서 지금 구하기 쉬운 꽃으로 골랐어요.',
+                : '예산 ${budgetLabel(written ?? _budget)} 안에서 지금 구하기 쉬운 꽃으로 골랐어요. 가격은 예시예요.',
             style: noteStyle,
           ),
           const SizedBox(height: 12),
@@ -119,7 +119,7 @@ class _RecommendScreenState extends State<RecommendScreen> {
                         children: [
                           Text(s.name, style: strongStyle),
                           Text(
-                            '${s.bouquet.stems.length}송이, ${formatWon(s.bouquet.totalPrice)}',
+                            '${s.bouquet.stems.length}송이, 예시 ${formatWon(s.bouquet.totalPrice)}',
                             style: noteStyle,
                           ),
                           const SizedBox(height: 6),

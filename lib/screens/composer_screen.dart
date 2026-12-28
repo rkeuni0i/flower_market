@@ -269,7 +269,10 @@ class _ComposerScreenState extends State<ComposerScreen> {
     if (next == null || !mounted) return;
     switch (next) {
       case _Next.sheet:
-        await openPage<void>(context, OrderSheetScreen(bouquet: _bouquet));
+        await openPage<void>(
+          context,
+          OrderSheetScreen(bouquet: _bouquet, shop: _shop),
+        );
       case _Next.shop:
         String? id;
         if (_shop case final shop?) {
@@ -661,7 +664,7 @@ class _Tray extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${bouquet.stems.length}/${bouquet.size.maxStems}송이, 예상 가격',
+                              '${bouquet.stems.length}/${bouquet.size.maxStems}송이, ${shop?.hasOwnPrices(bouquet) ?? false ? '꽃집' : '예시'} 가격',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: colors.faint,
