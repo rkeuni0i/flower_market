@@ -61,3 +61,6 @@ key.properties
 
 # 카카오맵 키는 공개 레포에 올리지 않는다.
 kakao_key.txt
+
+# 데이터베이스 시험용 패키지
+node_modules/
