@@ -23,8 +23,9 @@
   <link rel="manifest" href="manifest.json">
   <style>
     body { margin: 0; background: #FFFFFF; }
+    /* fixed로 두면 아이폰이 이 배경색을 상태 표시줄에 계속 남긴다. */
     #loading {
-      position: fixed; inset: 0; display: flex; flex-direction: column;
+      position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 16px;
       font: 15px -apple-system, sans-serif; color: #151515; background: #8F90A4;
     }

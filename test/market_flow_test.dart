@@ -176,6 +176,12 @@ void main() {
     expect(market.order(id)!.status, OrderStatus.done);
 
     await pumpApp(tester);
+    // 내 정보에서도 주문을 열 수 있다.
+    await tap(tester, find.text('내 정보'));
+    await tap(tester, find.text('수령 완료'));
+    expect(find.text('완성 사진'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tap(tester, find.text('꽃집'));
     await tap(tester, find.text('내 주문 1건 보기'));
     await tap(tester, find.text('수령 완료'));
@@ -185,6 +191,66 @@ void main() {
     await tap(tester, find.byTooltip('별 4개'));
     await tap(tester, find.text('남기기'));
     expect(market.order(id)!.review!.stars, 4);
+  });
+
+  testWidgets('내 정보의 숫자를 누르면 각각 맞는 화면이 열린다', (tester) async {
+    Future<void> order() async {
+      final shop = market.shops[1];
+      final id = await market.placeOrder(
+        shop: shop,
+        bouquet: Bouquet()..add(flowers.firstWhere((f) => f.id == 'calla')),
+        pickup: DateTime(2026, 12, 24, 15),
+        substitution: Substitution.sameTone,
+        customer: '가온',
+      );
+      expect(id, isNotNull);
+    }
+
+    Future<void> back() async {
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    await market.setNickname('가온');
+    await market.toggleLike(
+      market.posts.firstWhere((p) => p.title == '새벽 두 시').id,
+    );
+    await order();
+    await pumpApp(tester);
+    await tap(tester, find.text('내 정보'));
+
+    await tap(tester, find.bySemanticsLabel('주문 1개 보기'));
+    expect(find.text('버터플라워 주문'), findsOneWidget);
+    await back();
+
+    await order();
+    await tester.pumpAndSettle();
+    await tap(tester, find.bySemanticsLabel('주문 2개 보기'));
+    expect(find.widgetWithText(AppBar, '내 주문'), findsOneWidget);
+    await tap(tester, find.text('접수 대기').first);
+    expect(find.text('버터플라워 주문'), findsOneWidget);
+    await back();
+    await back();
+
+    await tap(tester, find.bySemanticsLabel('좋아요 1개 보기'));
+    expect(find.widgetWithText(AppBar, '좋아요한 꽃다발'), findsOneWidget);
+    await tap(tester, find.text('새벽 두 시'));
+    expect(find.text('9송이로 만들었어요'), findsOneWidget);
+    await back();
+    await back();
+
+    await tap(tester, find.bySemanticsLabel('올린 글 0개 보기'));
+    expect(find.widgetWithText(AppBar, '내가 올린 꽃다발'), findsOneWidget);
+    await back();
+
+    await tap(tester, find.bySemanticsLabel('꽃다발 0개 보기'));
+    expect(find.text('작업대'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    // 이름을 바꾸는 창은 이름 줄에서만 열린다.
+    await tap(tester, find.text('내 정보'));
+    await tap(tester, find.text('바꾸기'));
+    expect(find.text('닉네임 정하기'), findsOneWidget);
   });
 
   testWidgets('좋아요한 꽃다발이 내 정보에 모이고 눌러서 연다', (tester) async {

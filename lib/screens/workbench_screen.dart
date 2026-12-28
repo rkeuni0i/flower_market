@@ -26,11 +26,15 @@ class WorkbenchScreen extends StatefulWidget {
     required this.store,
     required this.market,
     this.openDraftAfter,
+    this.headingKey,
   });
 
   final DesignStore store;
   final MarketStore market;
   final Future<void>? openDraftAfter;
+
+  /// 다른 메뉴에서 작업대 제목으로 바로 올 때 쓴다.
+  final Key? headingKey;
 
   @override
   State<WorkbenchScreen> createState() => _WorkbenchScreenState();
@@ -190,6 +194,7 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     children: [
       _Hero(onStart: () => _open(null, null)),
       Padding(
+        key: widget.headingKey,
         padding: const EdgeInsets.fromLTRB(20, 40, 20, 16),
         child: SectionTitle(
           '작업대',

@@ -33,15 +33,32 @@ class _HomeShellState extends State<HomeShell> {
   /// 처음 열 때만 만들어 시작을 늦추지 않는다.
   final _opened = {0};
 
+  /// 작업대 제목. 내 정보에서 꽃다발 수를 누르면 여기로 온다.
+  final _designs = GlobalKey();
+
+  void _showDesigns() {
+    setState(() => _index = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_designs.currentContext case final heading?) {
+        Scrollable.ensureVisible(heading, alignment: 0.05);
+      }
+    });
+  }
+
   Widget _page(int i) => switch (i) {
     0 => WorkbenchScreen(
       store: widget.store,
       market: widget.market,
       openDraftAfter: widget.openDraftAfter,
+      headingKey: _designs,
     ),
     1 => ExploreScreen(store: widget.store, market: widget.market),
     2 => ShopsScreen(store: widget.store, market: widget.market),
-    _ => ProfileScreen(store: widget.store, market: widget.market),
+    _ => ProfileScreen(
+      store: widget.store,
+      market: widget.market,
+      onDesigns: _showDesigns,
+    ),
   };
 
   @override

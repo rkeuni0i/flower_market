@@ -8,15 +8,98 @@ import '../models/market.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/name_dialog.dart';
+import 'order_screen.dart';
 import 'owner_screen.dart';
 import 'post_screen.dart';
+import 'shops_screen.dart' show OrderCard;
+
+const _noLikes = '둘러보기에서 하트를 누르면 여기에 모여요.';
+const _noPosts = '둘러보기에 올린 꽃다발이 여기에 모여요.';
 
 /// 닉네임, 내가 올린 글, 차단 목록, 데이터 지우기.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.store, required this.market});
+  const ProfileScreen({
+    super.key,
+    required this.store,
+    required this.market,
+    required this.onDesigns,
+  });
 
   final DesignStore store;
   final MarketStore market;
+
+  /// 저장한 꽃다발이 있는 작업대로 간다.
+  final VoidCallback onDesigns;
+
+  void _openOrders(BuildContext context) => openPage<void>(
+    context,
+    // 하나뿐이면 목록을 거치지 않는다.
+    switch (market.myOrders) {
+      [final only] => OrderScreen(
+        store: store,
+        market: market,
+        orderId: only.id,
+      ),
+      _ => _ListPage(
+        title: '내 주문',
+        empty: '꽃다발을 완성하고 꽃집에 맡기면 여기에 모여요.',
+        market: market,
+        items: () => _orderCards(market.myOrders),
+      ),
+    },
+  );
+
+  void _openPosts(
+    BuildContext context,
+    String title,
+    String empty,
+    bool Function(Post) test,
+  ) => openPage<void>(
+    context,
+    _ListPage(
+      title: title,
+      empty: empty,
+      market: market,
+      items: () {
+        final posts = market.posts.where(test).toList();
+        return [
+          for (var i = 0; i < posts.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _PostItem(store, market, posts[i], 210)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: i + 1 < posts.length
+                        ? _PostItem(store, market, posts[i + 1], 210)
+                        : const SizedBox(),
+                  ),
+                ],
+              ),
+            ),
+        ];
+      },
+    ),
+  );
+
+  List<Widget> _orderCards(Iterable<Order> orders) => [
+    for (final o in orders)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Builder(
+          builder: (context) => OrderCard(
+            order: o,
+            title: market.shop(o.shopId).name,
+            onTap: () => openPage<void>(
+              context,
+              OrderScreen(store: store, market: market, orderId: o.id),
+            ),
+          ),
+        ),
+      ),
+  ];
 
   Future<void> _rename(BuildContext context) async {
     final name = await askDesignName(
@@ -67,14 +150,13 @@ class ProfileScreen extends StatelessWidget {
                 color: ink,
                 borderRadius: BorderRadius.circular(6),
                 clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _rename(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                child: Column(
+                  children: [
+                    InkWell(
+                      onTap: () => _rename(context),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+                        child: Row(
                           children: [
                             Expanded(
                               child: Text(
@@ -90,28 +172,54 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            _Count('꽃다발', store.designs.length),
-                            _Count('올린 글', posts.length),
-                            _Count('좋아요', liked.length),
-                            _Count('주문', market.myOrders.length),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      child: Row(
+                        children: [
+                          _Count('꽃다발', store.designs.length, onDesigns),
+                          _Count(
+                            '올린 글',
+                            posts.length,
+                            () => _openPosts(
+                              context,
+                              '내가 올린 꽃다발',
+                              _noPosts,
+                              (p) => p.mine,
+                            ),
+                          ),
+                          _Count(
+                            '좋아요',
+                            liked.length,
+                            () => _openPosts(
+                              context,
+                              '좋아요한 꽃다발',
+                              _noLikes,
+                              (p) => p.liked,
+                            ),
+                          ),
+                          _Count(
+                            '주문',
+                            market.myOrders.length,
+                            () => _openOrders(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              if (market.myOrders.isNotEmpty) const _Heading('내 주문'),
+              ..._orderCards(market.myOrders.take(3)),
               const _Heading('좋아요한 꽃다발'),
               if (liked.isEmpty)
-                const Text('둘러보기에서 하트를 누르면 여기에 모여요.', style: noteStyle)
+                const Text(_noLikes, style: noteStyle)
               else
                 _PostStrip(store: store, market: market, posts: liked),
               const _Heading('내가 올린 꽃다발'),
               if (posts.isEmpty)
-                const Text('둘러보기에 올린 꽃다발이 여기에 모여요.', style: noteStyle)
+                const Text(_noPosts, style: noteStyle)
               else
                 _PostStrip(store: store, market: market, posts: posts),
               if (market.blocked.isNotEmpty) ...[
@@ -192,24 +300,73 @@ class _Heading extends StatelessWidget {
 }
 
 class _Count extends StatelessWidget {
-  const _Count(this.label, this.count);
+  const _Count(this.label, this.count, this.onTap);
 
   final String label;
   final int count;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$count', style: headingStyle.copyWith(color: Colors.white)),
-          Text(
-            label,
-            style: noteStyle.copyWith(color: const Color(0xFFBDBDBD)),
+    child: Semantics(
+      button: true,
+      label: '$label $count개 보기',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$count', style: headingStyle.copyWith(color: Colors.white)),
+              Text(
+                label,
+                style: noteStyle.copyWith(color: const Color(0xFFBDBDBD)),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
+    ),
+  );
+}
+
+/// 내 정보의 숫자를 누르면 여는 목록.
+class _ListPage extends StatelessWidget {
+  const _ListPage({
+    required this.title,
+    required this.empty,
+    required this.market,
+    required this.items,
+  });
+
+  final String title;
+  final String empty;
+  final MarketStore market;
+  final List<Widget> Function() items;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: ListenableBuilder(
+      listenable: market,
+      builder: (context, _) {
+        final children = items();
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            28 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: children.isEmpty
+              ? [Text(empty, style: noteStyle)]
+              : children,
+        );
+      },
     ),
   );
 }
@@ -236,36 +393,48 @@ class _PostStrip extends StatelessWidget {
           Container(
             width: 132,
             margin: const EdgeInsets.only(right: 10),
-            child: InkWell(
-              onTap: () => openPage<void>(
-                context,
-                PostScreen(store: store, market: market, postId: p.id),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: 164,
-                    width: double.infinity,
-                    child: BouquetTile(bouquet: p.bouquet),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    p.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: strongStyle,
-                  ),
-                  Text(
-                    '좋아요 ${p.totalLikes}, 댓글 ${market.commentsOf(p).length}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: noteStyle,
-                  ),
-                ],
-              ),
-            ),
+            child: _PostItem(store, market, p, 164),
           ),
+      ],
+    ),
+  );
+}
+
+class _PostItem extends StatelessWidget {
+  const _PostItem(this.store, this.market, this.post, this.height);
+
+  final DesignStore store;
+  final MarketStore market;
+  final Post post;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => openPage<void>(
+      context,
+      PostScreen(store: store, market: market, postId: post.id),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: height,
+          width: double.infinity,
+          child: BouquetTile(bouquet: post.bouquet),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          post.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: strongStyle,
+        ),
+        Text(
+          '좋아요 ${post.totalLikes}, 댓글 ${market.commentsOf(post).length}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: noteStyle,
+        ),
       ],
     ),
   );

@@ -249,7 +249,7 @@ void main() {
         message: '생신 축하해요. 늘 고마워요!',
       ),
     ),
-    _ => ProfileScreen(store: store, market: market),
+    _ => ProfileScreen(store: store, market: market, onDesigns: () {}),
   };
   for (final name in [
     'explore', 'post', 'publish', 'recommend', 'shops', 'shop', //

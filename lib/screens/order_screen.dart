@@ -128,7 +128,7 @@ class OrderScreen extends StatelessWidget {
             ...switch (order.status) {
               OrderStatus.received => [
                 const Text(
-                  '예시라서 실제 꽃집이 답하지 않아요. 꽃집 탭의 사장님 화면에서 직접 접수해 볼 수 있어요.',
+                  '예시라서 실제 꽃집이 답하지 않아요. 내 정보의 사장님 화면에서 직접 접수해 볼 수 있어요.',
                   style: noteStyle,
                 ),
                 const SizedBox(height: 10),
