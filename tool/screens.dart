@@ -220,6 +220,28 @@ void main() {
     );
   });
 
+  for (final name in ['owner_ready_ask', 'owner_ready']) {
+    testWidgets(name, (t) async {
+      await market.accept('sample-o1');
+      await _shoot(
+        t,
+        name,
+        _app(OwnerOrderScreen(market: market, orderId: 'sample-o1')),
+        before: () async {
+          final finish = find.text('사진 없이 완성');
+          await t.scrollUntilVisible(finish, 200);
+          await t.tap(finish);
+          await t.pumpAndSettle();
+          if (name == 'owner_ready') {
+            await t.tap(find.text('나중에'));
+            await t.pumpAndSettle();
+            await t.drag(find.byType(ListView), const Offset(0, -900));
+          }
+        },
+      );
+    });
+  }
+
   Widget screen(String name) => switch (name) {
     'explore' => ExploreScreen(store: store, market: market),
     'post' => PostScreen(store: store, market: market, postId: 'sample-2'),

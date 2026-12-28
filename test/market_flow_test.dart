@@ -14,6 +14,7 @@ import 'package:flower_market/screens/order_sheet_screen.dart';
 import 'package:flower_market/screens/owner_screen.dart';
 import 'package:flower_market/screens/shops_screen.dart';
 import 'package:flower_market/widgets/map_link.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -159,20 +160,38 @@ void main() {
     expect(find.text('접수 대기'), findsOneWidget);
     final id = market.myOrders.single.id;
 
+    final texts = <String>[];
+    final photos = <Uint8List>[];
     await tester.pumpWidget(
       MaterialApp(
         home: OwnerOrderScreen(
           market: market,
           orderId: id,
           pick: () async => _pixel,
+          shareText: (text) async => texts.add(text),
+          sharePhoto: (photo) async => photos.add(photo),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    for (final label in ['주문 받고 제작 시작', '완성 사진 보내기', '손님이 찾아갔어요']) {
+    Future<void> press(String label) async {
       await tester.scrollUntilVisible(find.text(label), 200);
       await tap(tester, find.text(label));
     }
+
+    await press('주문 받고 제작 시작');
+    await press('사진 넣고 완성');
+    expect(market.order(id)!.status, OrderStatus.ready);
+    // 보내기 전에는 아무것도 나가지 않는다.
+    expect(texts, isEmpty);
+    await tap(tester, find.text('톡 보내기'));
+    expect(texts.single, contains('가온님, 주문하신 꽃다발이 완성됐어요!'));
+    expect(texts.single, contains('12월 24일 (목) 오후 3시'));
+    await press('완성 톡 보내기');
+    expect(texts, hasLength(2));
+    await press('완성 사진 보내기');
+    expect(photos.single, _pixel);
+    await press('손님이 찾아갔어요');
     expect(market.order(id)!.status, OrderStatus.done);
 
     await pumpApp(tester);
@@ -191,6 +210,39 @@ void main() {
     await tap(tester, find.byTooltip('별 4개'));
     await tap(tester, find.text('남기기'));
     expect(market.order(id)!.review!.stars, 4);
+  });
+
+  testWidgets('공유 창이 없으면 완성 안내를 복사해 준다', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    final order = market
+        .ordersFor(market.shops.first)
+        .firstWhere((o) => o.status == OrderStatus.received);
+    await market.accept(order.id);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OwnerOrderScreen(
+          market: market,
+          orderId: order.id,
+          shareText: (_) => throw Exception('공유 창 없음'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('사진 없이 완성'), 200);
+    await tap(tester, find.text('사진 없이 완성'));
+    await tap(tester, find.text('톡 보내기'));
+    expect(copied, contains('${order.customer}님'));
+    expect(find.textContaining('안내 글을 복사했어요'), findsOneWidget);
+    expect(find.text('완성 사진 보내기'), findsNothing);
   });
 
   testWidgets('내 정보의 숫자를 누르면 각각 맞는 화면이 열린다', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data/market_store.dart';
 import '../models/bouquet.dart';
@@ -635,6 +636,24 @@ Future<Uint8List?> pickPhoto() async {
   return file?.readAsBytes();
 }
 
+/// 손님에게 보낼 완성 안내.
+String readyMessage(Shop shop, Order order) =>
+    '[${shop.name}] ${order.customer}님, 주문하신 꽃다발이 완성됐어요!\n'
+    '찾으실 때: ${formatPickup(order.pickup)}\n'
+    '조심히 오세요.';
+
+// 공유 창이 없는 브라우저에서 메일 앱이 열리지 않게 한다.
+Future<void> _shareText(String text) => SharePlus.instance.share(
+  ShareParams(text: text, mailToFallbackEnabled: false),
+);
+
+Future<void> _sharePhoto(Uint8List jpeg) => SharePlus.instance.share(
+  ShareParams(
+    files: [XFile.fromData(jpeg, mimeType: 'image/jpeg')],
+    fileNameOverrides: const ['bouquet.jpg'],
+  ),
+);
+
 /// 제작 지시서와 주문 처리.
 class OwnerOrderScreen extends StatelessWidget {
   const OwnerOrderScreen({
@@ -642,11 +661,15 @@ class OwnerOrderScreen extends StatelessWidget {
     required this.market,
     required this.orderId,
     this.pick = pickPhoto,
+    this.shareText = _shareText,
+    this.sharePhoto = _sharePhoto,
   });
 
   final MarketStore market;
   final String orderId;
   final Future<Uint8List?> Function() pick;
+  final Future<void> Function(String text) shareText;
+  final Future<void> Function(Uint8List jpeg) sharePhoto;
 
   Future<void> _reject(BuildContext context) async {
     final reason = await pickReason(
@@ -673,7 +696,82 @@ class OwnerOrderScreen extends StatelessWidget {
       return;
     }
     if (photo == null || !context.mounted) return;
-    await guardSave(context, market.finish(orderId, base64Encode(photo)));
+    await _finish(context, base64Encode(photo));
+  }
+
+  /// 완성으로 바꾸고 바로 손님에게 알릴지 묻는다.
+  ///
+  /// 브라우저는 누른 직후에만 공유 창을 열어 주므로 버튼을 한 번 더 누르게 한다.
+  Future<void> _finish(BuildContext context, String? photo) async {
+    if (!await guardSave(context, market.finish(orderId, photo)) ||
+        !context.mounted) {
+      return;
+    }
+    final order = market.order(orderId)!;
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('손님에게 완성을 알릴까요?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Panel(
+                child: Text(
+                  readyMessage(market.shop(order.shopId), order),
+                  style: bodyStyle,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(_howToSend, style: noteStyle),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('나중에'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('톡 보내기'),
+          ),
+        ],
+      ),
+    );
+    if (send == true && context.mounted) await _tell(context);
+  }
+
+  static const _howToSend = '공유 창에서 카카오톡을 누르고 손님을 골라 주세요.';
+
+  Future<void> _tell(BuildContext context) async {
+    final order = market.order(orderId)!;
+    final text = readyMessage(market.shop(order.shopId), order);
+    try {
+      await shareText(text);
+    } on Object catch (e) {
+      // 브라우저가 던지는 오류는 Exception이 아닐 수 있다.
+      debugPrint('완성 안내 공유 실패: $e');
+      try {
+        await Clipboard.setData(ClipboardData(text: text));
+        if (context.mounted) {
+          showMessage(context, '안내 글을 복사했어요. 카카오톡에 붙여 넣어 주세요');
+        }
+      } on Object catch (e) {
+        debugPrint('완성 안내 복사 실패: $e');
+        if (context.mounted) showMessage(context, '공유하지 못했어요');
+      }
+    }
+  }
+
+  Future<void> _tellPhoto(BuildContext context, String photo) async {
+    try {
+      await sharePhoto(base64Decode(photo));
+    } on Object catch (e) {
+      debugPrint('완성 사진 공유 실패: $e');
+      if (context.mounted) showMessage(context, '사진을 공유하지 못했어요');
+    }
   }
 
   @override
@@ -739,15 +837,32 @@ class OwnerOrderScreen extends StatelessWidget {
               OrderStatus.making => [
                 FilledButton(
                   onPressed: () => _finishWithPhoto(context),
-                  child: const Text('완성 사진 보내기'),
+                  child: const Text('사진 넣고 완성'),
                 ),
                 TextButton(
-                  onPressed: () =>
-                      guardSave(context, market.finish(orderId, null)),
+                  onPressed: () => _finish(context, null),
                   child: const Text('사진 없이 완성'),
                 ),
               ],
               OrderStatus.ready => [
+                OutlinedButton(
+                  onPressed: () => _tell(context),
+                  child: const Text('완성 톡 보내기'),
+                ),
+                if (order.photo case final photo?) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () => _tellPhoto(context, photo),
+                    child: const Text('완성 사진 보내기'),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                const Text(
+                  _howToSend,
+                  style: noteStyle,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
                 FilledButton(
                   onPressed: () => guardSave(context, market.handOver(orderId)),
                   child: const Text('손님이 찾아갔어요'),
