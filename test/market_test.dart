@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flower_market/data/market_samples.dart';
@@ -153,8 +154,45 @@ void main() {
     test('20송이와 긴 메시지도 메신저로 보낼 만한 길이다', () {
       final b = Bouquet()..setSize(BouquetSize.large);
       flowers.forEach(b.add);
-      final gift = Gift(bouquet: b.toJson(), message: '가' * 200);
-      expect(gift.link.length, lessThan(2000));
+      final gift = Gift(
+        bouquet: b.toJson(),
+        to: '가' * 20,
+        from: '가' * 20,
+        message: '가' * 200,
+      );
+      // 카카오톡 글 메시지에 넣을 수 있는 길이는 1628자다.
+      expect(gift.link.length, lessThan(1550));
+    });
+
+    test('보통 선물은 카카오톡 사진 메시지에 들어간다', () {
+      for (final sample in samples) {
+        final gift = Gift(
+          bouquet: buildSample(sample).toJson(),
+          to: '엄마',
+          from: '민지',
+          message: '생신 축하해요. 늘 고마워요!',
+        );
+        expect(gift.link.length, lessThanOrEqualTo(450), reason: sample.name);
+      }
+    });
+
+    test('예전에 보낸 링크도 열린다', () {
+      final code = base64Url
+          .encode(
+            utf8.encode(
+              jsonEncode([
+                1, 'medium', 'organza', 'chiffon', //
+                'rose,3,500,400,1;lily,0,250,612,0', '엄마', '딸', '축하해요',
+              ]),
+            ),
+          )
+          .replaceAll('=', '');
+      final gift = Gift.decode(code)!;
+      expect((gift.to, gift.from, gift.message), ('엄마', '딸', '축하해요'));
+      final stems = bouquetOf(gift.bouquet).stems;
+      expect([for (final s in stems) s.flower.id], ['rose', 'lily']);
+      expect(stems.first.flipped, isTrue);
+      expect(stems.first.position, const Offset(.5, .4));
     });
 
     test('앱 없이 여는 화면이 지금의 꽃과 같은 값을 쓴다', () {

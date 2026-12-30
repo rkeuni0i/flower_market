@@ -27,7 +27,10 @@ class Gift {
 
   String get link => '$_site#$route${encode()}';
 
-  /// 메신저에서 잘리지 않도록 이름표 없이 짧게 적는다.
+  /// 카카오톡 메시지의 크기 한도에 들도록 짧게 적는다.
+  ///
+  /// 꽃 이름은 한 번씩만 적고, 줄기 하나를 여섯 글자로 줄인다.
+  /// 차례대로 꽃 번호, 꽂은 순서와 뒤집힘, x 두 글자, y 두 글자다.
   String encode() {
     final stems = [
       for (final raw in bouquet['stems']! as List)
@@ -38,15 +41,32 @@ class Gift {
           'y': final num y,
           'flipped': final bool flipped,
         })
-          '$flower,$order,${(x * 1000).round()},${(y * 1000).round()},'
-              '${flipped ? 1 : 0}',
+          (order, flower, x, y, flipped),
     ];
+    final kinds = {for (final s in stems) s.$2}.toList();
+    final orders = [for (final s in stems) s.$1]..sort();
+    final packed = StringBuffer();
+    for (final (order, flower, x, y, flipped) in stems) {
+      final left = (x.clamp(0, 1) * 1000).round();
+      final top = (y.clamp(0, sceneHeight) * 1000).round();
+      for (final n in [
+        kinds.indexOf(flower),
+        orders.indexOf(order) * 2 + (flipped ? 1 : 0),
+        left ~/ 64,
+        left % 64,
+        top ~/ 64,
+        top % 64,
+      ]) {
+        packed.write(_digits[n]);
+      }
+    }
     final data = [
-      1,
+      2,
       bouquet['size'],
       bouquet['wrap'],
       bouquet['ribbon'],
-      stems.join(';'),
+      kinds.join(','),
+      '$packed',
       to,
       from,
       message,
@@ -54,57 +74,123 @@ class Gift {
     return base64Url.encode(utf8.encode(jsonEncode(data))).replaceAll('=', '');
   }
 
+  static const _digits =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
   /// 잘리거나 고쳐진 링크라면 null을 돌려준다.
   static Gift? decode(String code) {
     try {
       final data = jsonDecode(
         utf8.decode(base64Url.decode(base64Url.normalize(code))),
       ) as List;
-      if (data case [
-        1,
-        String size,
-        String wrap,
-        String ribbon,
-        String stems,
-        String to,
-        String from,
-        String message,
-      ]) {
-        final json = <String, Object?>{
-          'version': 2,
-          'size': size,
-          'wrap': wrap,
-          'ribbon': ribbon,
-          'stems': [
-            for (final (i, s) in stems.split(';').indexed)
-              if (s.split(',') case [
-                final flower,
-                final order,
-                final x,
-                final y,
-                final flipped,
-              ])
-                <String, Object?>{
-                  'order': int.parse(order),
-                  'flower': flower,
-                  'slot': i,
-                  'x': (int.parse(x) / 1000).clamp(0.0, 1.0),
-                  'y': (int.parse(y) / 1000).clamp(0.0, sceneHeight),
-                  'flipped': flipped == '1',
-                  'moved': true,
-                },
-          ],
-        };
-        final check = Bouquet()..load(json);
-        if (check.stems.isEmpty) return null;
-        return Gift(bouquet: json, to: to, from: from, message: message);
-      }
-      return null;
+      return switch (data) {
+        [
+          2,
+          final String size,
+          final String wrap,
+          final String ribbon,
+          final String kinds,
+          final String stems,
+          final String to,
+          final String from,
+          final String message,
+        ] =>
+          _read(size, wrap, ribbon, _unpack(kinds, stems), to, from, message),
+        // 예전에 보낸 링크.
+        [
+          1,
+          final String size,
+          final String wrap,
+          final String ribbon,
+          final String stems,
+          final String to,
+          final String from,
+          final String message,
+        ] =>
+          _read(
+            size,
+            wrap,
+            ribbon,
+            [
+              for (final s in stems.split(';'))
+                if (s.split(',') case [
+                  final flower,
+                  final order,
+                  final x,
+                  final y,
+                  final flipped,
+                ])
+                  (
+                    int.parse(order),
+                    flower,
+                    int.parse(x),
+                    int.parse(y),
+                    flipped == '1',
+                  ),
+            ],
+            to,
+            from,
+            message,
+          ),
+        _ => null,
+      };
     } on Object {
       return null;
     }
   }
+
+  static List<_PackedStem> _unpack(String kinds, String packed) {
+    if (packed.length % 6 != 0) throw const FormatException('줄기가 잘렸다');
+    final names = kinds.split(',');
+    final n = [for (final c in packed.split('')) _digits.indexOf(c)];
+    if (n.contains(-1)) throw const FormatException('모르는 글자');
+    return [
+      for (var i = 0; i < n.length; i += 6)
+        (
+          n[i + 1] ~/ 2,
+          names[n[i]],
+          n[i + 2] * 64 + n[i + 3],
+          n[i + 4] * 64 + n[i + 5],
+          n[i + 1].isOdd,
+        ),
+    ];
+  }
+
+  static Gift? _read(
+    String size,
+    String wrap,
+    String ribbon,
+    List<_PackedStem> stems,
+    String to,
+    String from,
+    String message,
+  ) {
+    final json = <String, Object?>{
+      'version': 2,
+      'size': size,
+      'wrap': wrap,
+      'ribbon': ribbon,
+      'stems': [
+        for (final (i, (order, flower, x, y, flipped)) in stems.indexed)
+          <String, Object?>{
+            'order': order,
+            'flower': flower,
+            'slot': i,
+            'x': (x / 1000).clamp(0.0, 1.0),
+            'y': (y / 1000).clamp(0.0, sceneHeight),
+            'flipped': flipped,
+            'moved': true,
+          },
+      ],
+    };
+    final check = Bouquet()..load(json);
+    if (check.stems.isEmpty) return null;
+    return Gift(bouquet: json, to: to, from: from, message: message);
+  }
 }
+
+/// 꽂은 순서, 꽃, 천 배 한 x와 y, 뒤집힘.
+typedef _PackedStem = (int order, String flower, int x, int y, bool flipped);
 
 /// 꽃다발에 든 꽃을 한 번씩만 돌려준다.
 List<Flower> kindsIn(Bouquet bouquet) => [

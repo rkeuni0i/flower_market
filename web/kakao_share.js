@@ -14,11 +14,15 @@ window.kakaoShare = {
   },
   async send(key, title, link, image) {
     await this.load(key);
-    const to = { webUrl: link, mobileWebUrl: link };
+    // 카카오는 링크를 메시지 안에 여러 번 적고 전체 크기를 제한한다. 재 보니 링크가
+    // 사진 메시지는 484자, 글 메시지는 903자, 휴대폰 링크만 넣은 글은 1628자까지 된다.
+    const to = link.length <= 850 ? { webUrl: link, mobileWebUrl: link } : { mobileWebUrl: link };
+    const description = '눌러서 꽃다발과 메시지를 열어 보세요';
     await Kakao.Share.sendDefault({
-      objectType: 'feed',
-      content: { title, description: '눌러서 꽃다발과 메시지를 열어 보세요', imageUrl: image, link: to },
-      buttonTitle: '꽃다발 보기', // 메시지 크기에 한도가 있어 링크를 한 번만 넣는다.
+      ...(link.length <= 450
+        ? { objectType: 'feed', content: { title, description, imageUrl: image, link: to } }
+        : { objectType: 'text', text: title + '\n' + description, link: to }),
+      buttonTitle: '꽃다발 보기',
     });
   },
 };

@@ -10,13 +10,16 @@
       const raw = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
       const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
       const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-      if (!Array.isArray(data) || data.length !== 8 || data[0] !== 1) return null;
-      if (data.slice(1).some((v) => typeof v !== 'string')) return null;
-      const [, size, wrap, ribbon, list, to, from, message] = data;
-      if (!has(D.sizes, size)) return null;
+      if (!Array.isArray(data) || data.slice(1).some((v) => typeof v !== 'string')) return null;
+      // 1은 예전에 보낸 링크다.
+      const packed = data[0] === 2 && data.length === 9;
+      if (!packed && !(data[0] === 1 && data.length === 8)) return null;
+      const [size, wrap, ribbon] = data.slice(1);
+      const [to, from, message] = data.slice(-3);
+      const list = packed ? unpack(data[4], data[5]) : data[4].split(';').map((s) => s.split(','));
+      if (!list || !has(D.sizes, size)) return null;
       const stems = [];
-      for (const s of list.split(';')) {
-        const p = s.split(',');
+      for (const p of list) {
         if (p.length !== 5 || !has(D.flowers, p[0])) continue;
         const x = parseInt(p[2], 10) / 1000, y = parseInt(p[3], 10) / 1000;
         if (isNaN(x) || isNaN(y)) return null;
@@ -33,6 +36,21 @@
     } catch (e) {
       return null;
     }
+  }
+
+  const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+  /** 여섯 글자로 줄인 줄기를 [꽃, 순서, x, y, 뒤집힘]으로 편다. */
+  function unpack(kinds, text) {
+    const names = kinds.split(',');
+    const n = [...text].map((c) => DIGITS.indexOf(c));
+    if (n.length % 6 || n.includes(-1)) return null;
+    const list = [];
+    for (let i = 0; i < n.length; i += 6) {
+      if (n[i] >= names.length) return null;
+      list.push([names[n[i]], n[i + 1] >> 1, n[i + 2] * 64 + n[i + 3], n[i + 4] * 64 + n[i + 5], String(n[i + 1] & 1)]);
+    }
+    return list;
   }
 
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
