@@ -52,7 +52,7 @@ const flowerInfo = <String, FlowerInfo>{
   'ranunculus': (
     tone: Tone.orange,
     form: Form.layered,
-    season: (11, 4),
+    season: (12, 4),
     meaning: '매력',
   ),
   'anemone': (

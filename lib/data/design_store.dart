@@ -1,9 +1,28 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/bouquet.dart';
+
+/// 서버와 함께 쓰는 번호(UUID v4).
+String newDesignId() {
+  final random = Random.secure();
+  final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final hex = [for (final v in b) v.toRadixString(16).padLeft(2, '0')].join();
+  return [
+    hex.substring(0, 8),
+    hex.substring(8, 12),
+    hex.substring(12, 16),
+    hex.substring(16, 20),
+    hex.substring(20),
+  ].join('-');
+}
+
+final _uuid = RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
 
 /// 이름을 붙여 저장한 꽃다발.
 @immutable
@@ -18,7 +37,7 @@ class Design {
   factory Design.create(String name, Bouquet bouquet) {
     final now = DateTime.now();
     return Design(
-      id: '${now.microsecondsSinceEpoch}',
+      id: newDesignId(),
       name: name,
       updatedAt: now,
       bouquet: bouquet.toJson(),
@@ -49,8 +68,16 @@ class Design {
   bool matches(Bouquet other) =>
       jsonEncode(bouquet) == jsonEncode(other.toJson());
 
-  Design renamed(String name) =>
+  Design withId(String id) =>
       Design(id: id, name: name, updatedAt: updatedAt, bouquet: bouquet);
+
+  /// 목록의 순서는 지키면서, 서버가 바뀐 것을 알 수 있게 시각을 조금만 옮긴다.
+  Design renamed(String name) => Design(
+    id: id,
+    name: name,
+    updatedAt: updatedAt.add(const Duration(milliseconds: 1)),
+    bouquet: bouquet,
+  );
 
   Design withBouquet(Bouquet bouquet) => Design(
     id: id,
@@ -105,8 +132,26 @@ class DesignStore extends ChangeNotifier {
         shopId: json['shopId'] as String?,
       );
     });
+    await store._renumber();
     return store;
   }
+
+  /// 예전에 시각으로 붙인 번호를 서버에서도 쓸 수 있는 번호로 바꾼다.
+  Future<void> _renumber() async {
+    for (final old in _designs.values.toList()) {
+      if (_uuid.hasMatch(old.id)) continue;
+      final design = old.withId(newDesignId());
+      if (!await save(design)) return;
+      if (draft case (designId: final id, :final bouquet, :final shopId)
+          when id == old.id) {
+        await saveDraft(design.id, bouquetFrom(bouquet), shopId: shopId);
+      }
+      await delete(old.id);
+    }
+  }
+
+  static Bouquet bouquetFrom(Map<String, Object?> json) =>
+      Bouquet()..load(json);
 
   T? _read<T>(String key, T Function(Map<String, Object?>) parse) {
     try {
@@ -127,6 +172,10 @@ class DesignStore extends ChangeNotifier {
         ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   Design? byId(String? id) => _designs[id];
+
+  /// 저장되어 있지만 손상되어 열 수 없는지.
+  bool isBroken(String id) =>
+      !_designs.containsKey(id) && _prefs.containsKey('$_prefix$id');
 
   String suggestName() {
     final names = {for (final d in _designs.values) d.name};

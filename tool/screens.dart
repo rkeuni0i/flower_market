@@ -4,8 +4,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flower_market/data/account.dart';
 import 'package:flower_market/data/design_store.dart';
 import 'package:flower_market/data/market_store.dart';
+import 'package:flower_market/data/server.dart';
 import 'package:flower_market/main.dart';
 import 'package:flower_market/models/bouquet.dart';
 import 'package:flower_market/models/catalog.dart';
@@ -32,6 +34,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _root = ValueKey('shot');
+
+/// 로그인 여부만 흉내 낸다.
+class _StillServer implements Server {
+  _StillServer(this.userId);
+  @override
+  final String? userId;
+  @override
+  Stream<String?> get users => const Stream.empty();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Future<void> _fonts() async {
   final loader = FontLoader('Pretendard');
@@ -238,6 +251,25 @@ void main() {
             await t.drag(find.byType(ListView), const Offset(0, -900));
           }
         },
+      );
+    });
+  }
+
+  for (final (name, user) in [('login', null), ('logged_in', 'a')]) {
+    testWidgets(name, (t) async {
+      final account = await Account.open(_StillServer(user), store, market);
+      addTearDown(account.dispose);
+      await _shoot(
+        t,
+        name,
+        _app(
+          ProfileScreen(
+            store: store,
+            market: market,
+            account: account,
+            onDesigns: () {},
+          ),
+        ),
       );
     });
   }

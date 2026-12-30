@@ -319,3 +319,19 @@ test('탈퇴하면 개인정보를 지우고, 진행 중인 주문이 있으면 
   assert.equal((await admin('select status from shops where id = $1', [shop]))[0].status, 'closed');
   assert.equal((await admin('select 1 from shop_verifications where shop_id = $1', [shop])).length, 0);
 });
+
+test('앱에서 탈퇴하면 내 것만 지우고, 완성 사진이 남아 있으면 막는다', async () => {
+  await as('customer', `insert into designs (name, bouquet) values ('내 것', '{}')`);
+  await as('other', `insert into designs (name, bouquet) values ('남의 것', '{}')`);
+  await denied(as(null, 'select leave()'));
+  const id = await order('customer');
+  await assert.rejects(as('customer', 'select leave()'), /active_orders/);
+  for (const s of ['making', 'ready', 'done']) await move('owner', id, s);
+  await admin('update orders set photo_path = $1 where id = $2', [`${id}/a.jpg`, id]);
+  await assert.rejects(as('customer', 'select leave()'), /has_photos/);
+  await assert.rejects(as('owner', 'select leave()'), /has_photos/);
+  await admin('update orders set photo_path = null where id = $1', [id]);
+  await as('customer', 'select leave()');
+  assert.equal((await admin('select 1 from auth.users where id = $1', [ids.customer])).length, 0);
+  assert.deepEqual(await admin('select name from designs'), [{ name: '남의 것' }]);
+});

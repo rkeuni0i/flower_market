@@ -31,6 +31,8 @@ void main() {
     expect(flower('tulip').inSeason(1), isTrue);
     expect(flower('tulip').inSeason(12), isTrue);
     expect(flower('tulip').inSeason(7), isFalse);
+    expect(flower('ranunculus').inSeason(12), isTrue);
+    expect(flower('ranunculus').inSeason(11), isFalse);
     expect(flower('dahlia').inSeason(6), isTrue);
     expect(flower('dahlia').inSeason(12), isFalse);
     for (final r in recipes) {

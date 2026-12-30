@@ -1,6 +1,6 @@
 # oddbud 데이터베이스 설계
 
-Supabase(Postgres)의 테이블과 권한 규칙입니다. 2026년 12월 28일에 서울 지역 프로젝트에 세 파일을 모두 올렸습니다. 앱은 아직 연결하지 않았습니다.
+Supabase(Postgres)의 테이블과 권한 규칙입니다. 2026년 12월 28일에 서울 지역 프로젝트에 처음 세 파일을 올렸습니다. 앱에는 카카오 로그인, 닉네임, 저장한 꽃다발만 연결했고, 글과 꽃집, 주문은 아직 연결하지 않았습니다.
 
 이미 올린 파일은 고치지 말고, 바꿀 것이 있으면 `migrations/`에 새 파일을 더합니다.
 
@@ -9,6 +9,7 @@ Supabase(Postgres)의 테이블과 권한 규칙입니다. 2026년 12월 28일�
 | `migrations/…01_schema.sql` | 테이블, 권한 규칙 |
 | `migrations/…02_functions.sql` | 주문과 꽃집 함수, 완성 사진 보관함, 실시간 알림 |
 | `migrations/…03_catalog.sql` | 꽃과 재료 목록. `flutter test tool/catalog_sql.dart`로 만든다 |
+| `migrations/…30000001_leave.sql` | 앱에서 하는 회원 탈퇴 |
 | `test/` | 권한 시험. `npm install && npm test` |
 
 ## 원칙

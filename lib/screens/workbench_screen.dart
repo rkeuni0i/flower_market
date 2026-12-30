@@ -215,6 +215,13 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             f.inSeason(month),
       ),
     ];
+    // 제철이 막 시작된 꽃부터 보여 준다. 같은 달이면 목록 순서를 지킨다.
+    int age(Flower f) => (month - f.info.season!.$1) % 12;
+    final order = {for (final (i, f) in items.indexed) f: i};
+    items.sort((a, b) {
+      final diff = age(a) - age(b);
+      return diff != 0 ? diff : order[a]! - order[b]!;
+    });
     if (items.isEmpty) return const SizedBox(height: 90);
     return Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 90),

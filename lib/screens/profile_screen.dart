@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/account.dart';
 import '../data/design_store.dart';
 import '../data/market_store.dart';
 import '../models/gift.dart';
@@ -22,11 +23,17 @@ class ProfileScreen extends StatelessWidget {
     super.key,
     required this.store,
     required this.market,
+    this.account,
     required this.onDesigns,
   });
 
   final DesignStore store;
   final MarketStore market;
+
+  /// 서버를 쓸 수 없으면 null이다.
+  final Account? account;
+
+  bool get _signedIn => account?.signedIn ?? false;
 
   /// 저장한 꽃다발이 있는 작업대로 간다.
   final VoidCallback onDesigns;
@@ -108,6 +115,10 @@ class ProfileScreen extends StatelessWidget {
       initial: market.nickname,
     );
     if (name == null || !context.mounted) return;
+    if (_signedIn && !await guardSave(context, account!.setNickname(name)) ||
+        !context.mounted) {
+      return;
+    }
     await guardSave(context, market.setNickname(name));
   }
 
@@ -126,12 +137,44 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _signOut(BuildContext context) async {
+    if (!await confirm(
+          context,
+          title: '로그아웃할까요?',
+          text: '서버에 보관한 꽃다발은 이 기기에서 보이지 않다가, 다시 로그인하면 돌아와요.',
+          action: '로그아웃',
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    final done = await account!.signOut();
+    if (context.mounted) {
+      showMessage(context, done ? '로그아웃했어요' : '로그아웃하지 못했어요. 다시 시도해 주세요');
+    }
+  }
+
+  Future<void> _leave(BuildContext context) async {
+    if (!await confirm(
+          context,
+          title: 'oddbud에서 탈퇴할까요?',
+          text: '회원 정보와 서버에 보관한 꽃다발을 지우고, 되돌릴 수 없어요. 이 기기에 있는 꽃다발은 남아요.',
+          action: '탈퇴하기',
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    final done = await account!.leave();
+    if (context.mounted) {
+      showMessage(context, done ? '탈퇴했어요' : '탈퇴하지 못했어요. 다시 시도해 주세요');
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       bottom: false,
       child: ListenableBuilder(
-        listenable: Listenable.merge([market, store]),
+        listenable: Listenable.merge([market, store, account]),
         builder: (context, _) {
           final posts = market.posts.where((p) => p.mine).toList();
           final liked = market.posts.where((p) => p.liked).toList();
@@ -210,6 +253,10 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (account case final account?) ...[
+                const SizedBox(height: 10),
+                _AccountPanel(account),
+              ],
               if (market.myOrders.isNotEmpty) const _Heading('내 주문'),
               ..._orderCards(market.myOrders.take(3)),
               const _Heading('좋아요한 꽃다발'),
@@ -257,8 +304,8 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const _Heading('내 데이터'),
-              const Text(
-                '꽃다발, 글, 주문은 모두 이 기기에만 저장돼요. 앱이나 브라우저 데이터를 지우면 함께 사라져요. 내 위치는 저장하지 않고, 지도를 볼 때 보고 있는 지역만 지도 회사(카카오 또는 OpenStreetMap)에 전해져요.',
+              Text(
+                '${_signedIn ? '꽃다발과 닉네임은 서버와 이 기기에 보관하고, 글과 주문은 아직 이 기기에만 저장돼요.' : '꽃다발, 글, 주문은 모두 이 기기에만 저장돼요.'} 앱이나 브라우저 데이터를 지우면 이 기기에만 있는 것은 사라져요. 내 위치는 저장하지 않고, 지도를 볼 때 보고 있는 지역만 지도 회사(카카오 또는 OpenStreetMap)에 전해져요.',
                 style: noteStyle,
               ),
               const SizedBox(height: 10),
@@ -279,11 +326,73 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               _Line('내 활동 모두 지우기', () => _reset(context)),
+              if (_signedIn) ...[
+                _Line('로그아웃', () => _signOut(context)),
+                _Line('회원 탈퇴', () => _leave(context)),
+              ],
             ],
           );
         },
       ),
     ),
+  );
+}
+
+/// 로그인 단추, 또는 꽃다발이 서버에 보관됐는지.
+class _AccountPanel extends StatelessWidget {
+  const _AccountPanel(this.account);
+
+  final Account account;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: account.signedIn
+        ? Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('카카오로 로그인했어요', style: strongStyle),
+                    const SizedBox(height: 2),
+                    Text(switch (account.state) {
+                      SyncState.working => '꽃다발을 서버와 맞추고 있어요',
+                      SyncState.done => '꽃다발을 서버에 보관했어요',
+                      SyncState.failed => '서버에 연결하지 못했어요. 꽃다발은 이 기기에 있어요',
+                    }, style: noteStyle),
+                  ],
+                ),
+              ),
+              if (account.state == SyncState.failed)
+                TextButton(onPressed: account.sync, child: const Text('다시 하기')),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('로그인하고 꽃다발 보관하기', style: strongStyle),
+              const SizedBox(height: 2),
+              const Text(
+                '다른 기기에서도 이어서 만들 수 있어요. 카카오 회원번호, 닉네임, 저장한 꽃다발만 서버에 보관해요.',
+                style: noteStyle,
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                // 카카오가 정한 로그인 단추의 색.
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFEE500),
+                  foregroundColor: const Color(0xD9000000),
+                ),
+                onPressed: () async {
+                  if (!await account.signIn() && context.mounted) {
+                    showMessage(context, '로그인 화면을 열지 못했어요. 다시 시도해 주세요');
+                  }
+                },
+                icon: const Icon(Icons.chat_bubble, size: 18),
+                label: const Text('카카오 로그인'),
+              ),
+            ],
+          ),
   );
 }
 

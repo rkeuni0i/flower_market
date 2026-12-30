@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/account.dart';
 import '../data/design_store.dart';
 import '../data/market_store.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 import 'explore_screen.dart';
 import 'profile_screen.dart';
 import 'shops_screen.dart';
@@ -14,11 +16,13 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.store,
     required this.market,
+    this.account,
     this.openDraftAfter,
   });
 
   final DesignStore store;
   final MarketStore market;
+  final Account? account;
 
   /// 선물 링크로 들어왔다면 그 화면이 닫힌 뒤에 만들던 꽃다발을 연다.
   final Future<void>? openDraftAfter;
@@ -29,6 +33,25 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.account?.addListener(_onAccount);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onAccount());
+  }
+
+  @override
+  void dispose() {
+    widget.account?.removeListener(_onAccount);
+    super.dispose();
+  }
+
+  void _onAccount() {
+    if (mounted && (widget.account?.takeFailure() ?? false)) {
+      showMessage(context, '로그인하지 못했어요. 다시 시도해 주세요');
+    }
+  }
 
   /// 처음 열 때만 만들어 시작을 늦추지 않는다.
   final _opened = {0};
@@ -57,6 +80,7 @@ class _HomeShellState extends State<HomeShell> {
     _ => ProfileScreen(
       store: widget.store,
       market: widget.market,
+      account: widget.account,
       onDesigns: _showDesigns,
     ),
   };
