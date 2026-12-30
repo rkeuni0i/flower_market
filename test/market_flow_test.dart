@@ -566,6 +566,54 @@ void main() {
     expect(Gift.decode(shared!.split(Gift.route).last)!.to, '민지');
   });
 
+  testWidgets('카카오톡으로 바로 보내고, 열지 못하면 링크를 복사해 준다', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    final sent = <(String, String)>[];
+    var broken = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GiftFormScreen(
+          bouquet: buildSample(samples.first).toJson(),
+          share: (_) => throw Exception('공유 창 없음'),
+          talk: (title, link) async =>
+              broken ? throw Exception('카카오톡 없음') : sent.add((title, link)),
+        ),
+      ),
+    );
+    await tester.enterText(find.widgetWithText(TextField, '보내는 사람 (선택)'), '민지');
+    await tap(tester, find.text('카카오톡으로 보내기'));
+    final (title, link) = sent.single;
+    expect(title, '민지님이 꽃다발을 보냈어요');
+    expect(Gift.decode(link.split(Gift.route).last)!.from, '민지');
+    expect(copied, isNull);
+
+    broken = true;
+    await tap(tester, find.text('카카오톡으로 보내기'));
+    expect(copied, link);
+    expect(find.textContaining('카카오톡을 열지 못했어요'), findsOneWidget);
+
+    // 버튼을 가린 안내가 사라질 때까지 기다린다.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    copied = null;
+    await tester.scrollUntilVisible(
+      find.text('다른 앱으로 보내기'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(tester, find.text('다른 앱으로 보내기'));
+    expect(copied, link);
+  });
+
   testWidgets('작은 화면과 큰 글자에서도 모든 메뉴가 넘치지 않는다', (tester) async {
     await market.setNickname('가온');
     await store.save(Design.create('생일', buildSample(samples.first)));

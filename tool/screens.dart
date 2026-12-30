@@ -295,6 +295,10 @@ void main() {
     'owner_price' ||
     'owner_demand' => OwnerScreen(market: market),
     'owner_order' => OwnerOrderScreen(market: market, orderId: 'sample-o1'),
+    'gift_form' => GiftFormScreen(
+      bouquet: buildSample(samples[0]).toJson(),
+      talk: (_, _) async {},
+    ),
     'gift' => GiftScreen(
       gift: Gift(
         bouquet: buildSample(samples[0]).toJson(),
@@ -313,7 +317,7 @@ void main() {
     'owner_stock',
     'owner_price',
     'owner_demand',
-    'owner_order', 'gift', 'profile',
+    'owner_order', 'gift_form', 'gift', 'profile',
   ]) {
     testWidgets(name, (t) async {
       await store.save(Design.create('엄마 생신', buildSample(samples[0])));

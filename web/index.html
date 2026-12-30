@@ -82,7 +82,7 @@
     addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove());
     function openApp() {
       document.getElementById('loading').hidden = false;
-      for (const src of ['kakao_map.js', 'flutter_bootstrap.js']) {
+      for (const src of ['kakao_map.js', 'kakao_share.js', 'flutter_bootstrap.js']) {
         const script = document.createElement('script');
         script.src = src;
         script.async = false;

@@ -7,11 +7,14 @@ import '../models/flower_info.dart';
 import '../models/gift.dart';
 import '../models/market.dart';
 import '../widgets/common.dart';
+import '../widgets/kakao_share.dart';
 import '../widgets/logo.dart';
 import 'publish_screen.dart';
 
-Future<void> _shareLink(String link) =>
-    SharePlus.instance.share(ShareParams(uri: Uri.parse(link)));
+// 공유 창이 없는 브라우저에서 메일 앱이 열리지 않게 한다.
+Future<void> _shareLink(String link) => SharePlus.instance.share(
+  ShareParams(uri: Uri.parse(link), mailToFallbackEnabled: false),
+);
 
 /// 메시지를 적어 선물 링크를 만든다.
 class GiftFormScreen extends StatefulWidget {
@@ -19,11 +22,15 @@ class GiftFormScreen extends StatefulWidget {
     super.key,
     required this.bouquet,
     this.share = _shareLink,
+    this.talk = kakaoShare,
   });
 
   /// [Bouquet.toJson]의 결과.
   final Map<String, Object?> bouquet;
   final Future<void> Function(String link) share;
+
+  /// 카카오톡을 바로 연다. 쓸 수 없으면 null이고 공유 창으로 보낸다.
+  final Future<void> Function(String title, String link)? talk;
 
   @override
   State<GiftFormScreen> createState() => _GiftFormScreenState();
@@ -42,6 +49,12 @@ class _GiftFormScreenState extends State<GiftFormScreen> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.talk != null) prepareKakaoShare();
+  }
+
+  @override
   void dispose() {
     _to.dispose();
     _from.dispose();
@@ -55,14 +68,27 @@ class _GiftFormScreenState extends State<GiftFormScreen> {
     } on Object catch (e) {
       // 브라우저가 던지는 오류는 Exception이 아닐 수 있다.
       debugPrint('선물 링크 공유 실패: $e');
-      if (mounted) showMessage(context, '공유하지 못했어요. 링크를 복사해 보내 주세요');
+      await _copy('링크를 복사했어요. 카카오톡에 붙여 넣어 주세요');
     }
   }
 
-  Future<void> _copy() async {
+  Future<void> _talk() async {
+    final gift = _gift;
+    try {
+      await widget.talk!(
+        gift.from.isEmpty ? '꽃다발이 도착했어요' : '${gift.from}님이 꽃다발을 보냈어요',
+        gift.link,
+      );
+    } on Object catch (e) {
+      debugPrint('카카오톡 공유 실패: $e');
+      await _copy('카카오톡을 열지 못했어요. 복사한 링크를 붙여 넣어 주세요');
+    }
+  }
+
+  Future<void> _copy([String done = '링크를 복사했어요']) async {
     try {
       await Clipboard.setData(ClipboardData(text: _gift.link));
-      if (mounted) showMessage(context, '링크를 복사했어요');
+      if (mounted) showMessage(context, done);
     } on Object catch (e) {
       debugPrint('링크 복사 실패: $e');
       if (mounted) showMessage(context, '링크를 복사하지 못했어요');
@@ -105,17 +131,25 @@ class _GiftFormScreenState extends State<GiftFormScreen> {
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             OutlinedButton(
               onPressed: () => openPage<void>(context, GiftScreen(gift: _gift)),
               child: const Text('미리 보기'),
             ),
             OutlinedButton(onPressed: _copy, child: const Text('링크 복사')),
+            if (widget.talk != null)
+              OutlinedButton(
+                onPressed: _share,
+                child: const Text('다른 앱으로 보내기'),
+              ),
           ],
         ),
       ],
     ),
-    bottomNavigationBar: BottomAction(label: '링크 보내기', onPressed: _share),
+    bottomNavigationBar: widget.talk == null
+        ? BottomAction(label: '링크 보내기', onPressed: _share)
+        : BottomAction(label: '카카오톡으로 보내기', onPressed: _talk),
   );
 }
 

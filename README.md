@@ -24,7 +24,7 @@ flutter pub get
 flutter run
 ```
 
-웹에서는 카카오맵을 쓸 수 있습니다. JavaScript 키를 `kakao_key.txt`에 넣으면 `tool/deploy_web.sh`가 읽습니다(깃에는 올리지 않습니다). 키가 없거나 웹이 아니면 OpenStreetMap을 보여 줍니다.
+웹에서는 카카오맵을 쓸 수 있습니다. JavaScript 키를 `kakao_key.txt`에 넣으면 `tool/deploy_web.sh`가 읽습니다(깃에는 올리지 않습니다). 키가 없거나 웹이 아니면 OpenStreetMap을 보여 줍니다. 카카오톡으로 바로 보내기는 `kakao_share_key.txt`에 넣은 JavaScript 키를 쓰며, 그 카카오 앱에 웹앱 주소를 JavaScript SDK 도메인과 제품 링크 웹 도메인으로 등록해야 합니다.
 
 ```
 flutter run -d chrome --web-port 5199 --dart-define=KAKAO_JS_KEY=키
