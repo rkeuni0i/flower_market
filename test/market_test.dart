@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flower_market/data/market_samples.dart';
 import 'package:flower_market/data/market_store.dart';
 import 'package:flower_market/models/bouquet.dart';
 import 'package:flower_market/models/catalog.dart';
 import 'package:flower_market/models/flower_info.dart';
 import 'package:flower_market/models/gift.dart';
+import 'package:flower_market/models/gift_page.dart';
 import 'package:flower_market/models/market.dart';
 import 'package:flower_market/models/recommend.dart';
 import 'package:flower_market/models/samples.dart';
@@ -152,6 +155,14 @@ void main() {
       flowers.forEach(b.add);
       final gift = Gift(bouquet: b.toJson(), message: '가' * 200);
       expect(gift.link.length, lessThan(2000));
+    });
+
+    test('앱 없이 여는 화면이 지금의 꽃과 같은 값을 쓴다', () {
+      expect(
+        File('web/gift_data.js').readAsStringSync().replaceAll('\r\n', '\n'),
+        giftPageData(),
+        reason: 'flutter test tool/gift_data.dart를 돌려 주세요',
+      );
     });
 
     test('잘리거나 엉뚱한 링크는 null이다', () {
